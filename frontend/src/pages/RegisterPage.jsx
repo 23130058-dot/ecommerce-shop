@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { registerUser, saveAuth } from '../services/authApi.js'
+import { loginWithGoogle, registerUser, saveAuth } from '../services/authApi.js'
+import { requestGoogleCredential } from '../services/googleSignIn.js'
 import Footer from '../components/layout/Footer.jsx'
 import { showToast } from '../services/toast.js'
 
@@ -33,14 +34,6 @@ function GoogleMark() {
   )
 }
 
-function GithubMark() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-current">
-      <path d="M12 .7a11.3 11.3 0 00-3.57 22.02c.57.1.78-.25.78-.55v-2.16c-3.17.69-3.84-1.35-3.84-1.35-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.67 1.25 3.32.96.1-.74.4-1.25.72-1.54-2.53-.29-5.2-1.27-5.2-5.63 0-1.24.44-2.26 1.18-3.05-.12-.29-.51-1.45.11-3.02 0 0 .96-.31 3.12 1.17a10.86 10.86 0 015.68 0c2.16-1.48 3.12-1.17 3.12-1.17.62 1.57.23 2.73.11 3.02.73.79 1.18 1.81 1.18 3.05 0 4.37-2.68 5.34-5.23 5.62.41.36.77 1.05.77 2.12v3.17c0 .3.21.66.79.55A11.3 11.3 0 0012 .7z" />
-    </svg>
-  )
-}
-
 function Field({ label, children, className = '', htmlFor }) {
   return (
     <div className={'block ' + className}>
@@ -55,6 +48,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('')
   const [passwordVisible, setPasswordVisible] = useState(false)
   const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const [busy, setBusy] = useState(false)
 
   const passwordStrength = password
     ? [password.length >= 8, /[A-Z]/.test(password), /[0-9]/.test(password), /[^A-Za-z0-9]/.test(password)].filter(Boolean).length
@@ -78,8 +72,19 @@ export default function RegisterPage() {
     }
   }
 
-  const showProviderNotice = (provider) => {
-    showToast('Đăng ký bằng ' + provider + ' chưa được hỗ trợ.', 'info')
+  const handleGoogleRegister = async () => {
+    setBusy(true)
+    try {
+      const credential = await requestGoogleCredential()
+      const auth = await loginWithGoogle(credential)
+      saveAuth(auth)
+      showToast('Đăng ký bằng Google thành công.', 'success')
+      navigate('/')
+    } catch (error) {
+      showToast(error.message, 'error')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -230,7 +235,7 @@ export default function RegisterPage() {
                   </span>
                 </label>
 
-                <button className="mt-5 flex h-11 w-full items-center justify-center rounded-lg bg-[#ff5500] text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5500]" type="submit">
+                <button disabled={busy} className="mt-5 flex h-11 w-full items-center justify-center rounded-lg bg-[#ff5500] text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5500] disabled:opacity-50" type="submit">
                   Tạo tài khoản
                 </button>
               </form>
@@ -240,22 +245,15 @@ export default function RegisterPage() {
                 <span className="absolute bg-white px-3 text-[10px] font-semibold uppercase text-gray-400">Hoặc đăng ký với</span>
               </div>
 
-              <div className="mt-6 grid grid-cols-2 gap-3">
+              <div className="mt-6 flex justify-center">
                 <button
-                  className="flex h-[38px] items-center justify-center gap-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 transition hover:border-gray-300 hover:bg-gray-50"
-                  onClick={() => showProviderNotice('Google')}
+                  className="flex h-[38px] w-full max-w-[220px] items-center justify-center gap-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 disabled:opacity-50"
+                  disabled={busy}
+                  onClick={handleGoogleRegister}
                   type="button"
                 >
                   <GoogleMark />
-                  Google
-                </button>
-                <button
-                  className="flex h-[38px] items-center justify-center gap-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 transition hover:border-gray-300 hover:bg-gray-50"
-                  onClick={() => showProviderNotice('GitHub')}
-                  type="button"
-                >
-                  <GithubMark />
-                  Github
+                  {busy ? 'Đang mở…' : 'Google'}
                 </button>
               </div>
 

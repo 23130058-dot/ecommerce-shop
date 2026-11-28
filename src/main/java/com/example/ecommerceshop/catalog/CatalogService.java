@@ -23,14 +23,15 @@ public class CatalogService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProductResponse> getProducts(String search, String category, String sort, int limit) {
+    public List<ProductResponse> getProducts(String search, String category, String sort, int limit, int offset) {
         String normalizedSearch = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
         String normalizedCategory = category == null ? "" : category.trim().toLowerCase(Locale.ROOT);
         String normalizedSort = sort == null ? "popular" : sort.trim().toLowerCase(Locale.ROOT);
         if (!SORT_OPTIONS.contains(normalizedSort)) normalizedSort = "popular";
         int safeLimit = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
+        int safeOffset = Math.max(offset, 0);
 
-        return productRepository.searchCatalog(normalizedSearch, normalizedCategory, normalizedSort, safeLimit)
+        return productRepository.searchCatalog(normalizedSearch, normalizedCategory, normalizedSort, safeLimit, safeOffset)
                 .stream()
                 .map(product -> new ProductResponse(
                         product.getId(),

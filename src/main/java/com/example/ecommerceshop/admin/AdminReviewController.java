@@ -1,6 +1,7 @@
 package com.example.ecommerceshop.admin;
 
 import com.example.ecommerceshop.admin.AdminReviewDtos.ReviewPage;
+import com.example.ecommerceshop.admin.AdminReviewDtos.SentimentMetrics;
 import com.example.ecommerceshop.admin.AdminReviewDtos.SentimentUpdateRequest;
 import com.example.ecommerceshop.admin.AdminReviewDtos.VisibilityUpdateRequest;
 import jakarta.validation.Valid;
@@ -29,6 +30,9 @@ public class AdminReviewController {
                            @RequestParam(defaultValue = "25") int size) {
         return service.list(search, sentiment, status, page, size);
     }
+
+    @GetMapping("/sentiment-metrics")
+    public SentimentMetrics sentimentMetrics() { return service.sentimentMetrics(); }
 
     @PatchMapping("/{id}/sentiment")
     @ResponseStatus(HttpStatus.NO_CONTENT)

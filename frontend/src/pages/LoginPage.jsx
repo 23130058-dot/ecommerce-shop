@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { loginUser, loginWithPhone, requestPhoneLoginCode, saveAuth } from '../services/authApi.js'
+import { useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { loginUser, loginWithGoogle, loginWithPhone, requestPhoneLoginCode, saveAuth } from '../services/authApi.js'
+import { requestGoogleCredential } from '../services/googleSignIn.js'
 import cameraBackground from '../assets/lensrent/hero-background.png'
 import Footer from '../components/layout/Footer.jsx'
 import { showToast } from '../services/toast.js'
@@ -34,14 +35,6 @@ function GoogleMark() {
   )
 }
 
-function GithubMark() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-current">
-      <path d="M12 .7a11.3 11.3 0 00-3.57 22.02c.57.1.78-.25.78-.55v-2.16c-3.17.69-3.84-1.35-3.84-1.35-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.67 1.25 3.32.96.1-.74.4-1.25.72-1.54-2.53-.29-5.2-1.27-5.2-5.63 0-1.24.44-2.26 1.18-3.05-.12-.29-.51-1.45.11-3.02 0 0 .96-.31 3.12 1.17a10.86 10.86 0 015.68 0c2.16-1.48 3.12-1.17 3.12-1.17.62 1.57.23 2.73.11 3.02.73.79 1.18 1.81 1.18 3.05 0 4.37-2.68 5.34-5.23 5.62.41.36.77 1.05.77 2.12v3.17c0 .3.21.66.79.55A11.3 11.3 0 0012 .7z" />
-    </svg>
-  )
-}
-
 function Benefit({ title, children }) {
   return (
     <div>
@@ -57,16 +50,12 @@ function Benefit({ title, children }) {
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const formRef = useRef(null)
   const [method, setMethod] = useState('email')
   const [phoneCodeSent, setPhoneCodeSent] = useState(false)
   const [phoneCode, setPhoneCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [passwordVisible, setPasswordVisible] = useState(false)
-  const showUnavailableNotice = (event, message) => {
-    event.preventDefault()
-    showToast(message, 'info')
-  }
-
   const handleSubmit = async (event) => {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
@@ -87,6 +76,22 @@ export default function LoginPage() {
     } catch (error) {
       showToast(error.message, 'error')
     } finally { setBusy(false) }
+  }
+
+  const handleGoogleLogin = async () => {
+    setBusy(true)
+    try {
+      const credential = await requestGoogleCredential()
+      const auth = await loginWithGoogle(credential)
+      const remember = new FormData(formRef.current).get('remember') === 'on'
+      saveAuth(auth, remember)
+      const requestedPath = location.state?.from?.pathname
+      navigate(auth.user?.role?.toUpperCase() === 'ADMIN' ? '/admin' : requestedPath || '/', { replace: true })
+    } catch (error) {
+      showToast(error.message, 'error')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const resendPhoneCode = async (event) => {
@@ -180,7 +185,7 @@ export default function LoginPage() {
                 </button>
               </div>
 
-              <form className="mt-6" onSubmit={handleSubmit}>
+              <form className="mt-6" onSubmit={handleSubmit} ref={formRef}>
                 <div className="space-y-4">
                   <label className="block">
                     <span className="mb-2 block text-[11px] font-bold uppercase tracking-[0.04em] text-gray-600">
@@ -199,13 +204,9 @@ export default function LoginPage() {
                   {method === 'email' && <div>
                     <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.04em] text-gray-600">
                       <label htmlFor="login-password">Mật khẩu</label>
-                      <button
-                        className="text-[11px] font-semibold normal-case text-[#ff5500] hover:text-orange-700"
-                        onClick={(event) => showUnavailableNotice(event, 'Chức năng lấy lại mật khẩu sẽ được bổ sung sau.')}
-                        type="button"
-                      >
+                      <Link className="text-[11px] font-semibold normal-case text-[#ff5500] hover:text-orange-700" to="/forgot-password">
                         Quên mật khẩu?
-                      </button>
+                      </Link>
                     </div>
                     <span className="relative block">
                       <input
@@ -247,22 +248,15 @@ export default function LoginPage() {
                 <span className="absolute bg-white px-3 text-[10px] font-semibold uppercase text-gray-400">Hoặc đăng nhập với</span>
               </div>
 
-              <div className="mt-6 grid grid-cols-2 gap-3">
+              <div className="mt-6 flex justify-center">
                 <button
-                  className="flex h-[38px] items-center justify-center gap-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 transition hover:border-gray-300 hover:bg-gray-50"
-                  onClick={(event) => showUnavailableNotice(event, 'Đăng nhập Google chưa được cấu hình.')}
+                  className="flex h-[38px] w-full max-w-[220px] items-center justify-center gap-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 disabled:opacity-50"
+                  disabled={busy}
+                  onClick={handleGoogleLogin}
                   type="button"
                 >
                   <GoogleMark />
-                  Google
-                </button>
-                <button
-                  className="flex h-[38px] items-center justify-center gap-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 transition hover:border-gray-300 hover:bg-gray-50"
-                  onClick={(event) => showUnavailableNotice(event, 'Đăng nhập GitHub chưa được cấu hình.')}
-                  type="button"
-                >
-                  <GithubMark />
-                  Github
+                  {busy ? 'Đang mở…' : 'Google'}
                 </button>
               </div>
 

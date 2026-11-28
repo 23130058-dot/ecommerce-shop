@@ -55,11 +55,14 @@ public class ShoppingService {
     private final JdbcTemplate jdbc;
     private final ProductAvailabilityService availabilityService;
     private final WalletService walletService;
+    private final ZaloPayRentalPaymentService zaloPayRentalPaymentService;
 
-    public ShoppingService(JdbcTemplate jdbc, ProductAvailabilityService availabilityService, WalletService walletService) {
+    public ShoppingService(JdbcTemplate jdbc, ProductAvailabilityService availabilityService, WalletService walletService,
+                           ZaloPayRentalPaymentService zaloPayRentalPaymentService) {
         this.jdbc = jdbc;
         this.availabilityService = availabilityService;
         this.walletService = walletService;
+        this.zaloPayRentalPaymentService = zaloPayRentalPaymentService;
     }
 
     @Transactional(readOnly = true)
@@ -219,7 +222,10 @@ public class ShoppingService {
         if (items.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giỏ hàng đang trống.");
 
         String deliveryMethod = request.deliveryMethod().trim().toUpperCase();
-        String paymentMethod = request.paymentMethod() == null ? "MANUAL" : request.paymentMethod().trim().toUpperCase();
+        String paymentMethod = request.paymentMethod() == null ? "ZALOPAY" : request.paymentMethod().trim().toUpperCase();
+        if (!List.of("WALLET", "ZALOPAY").contains(paymentMethod)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phương thức thanh toán không hợp lệ.");
+        }
         if (!List.of("HOME", "STORE").contains(deliveryMethod)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phương thức nhận thiết bị không hợp lệ.");
         }
@@ -286,20 +292,26 @@ public class ShoppingService {
         if ("WALLET".equals(paymentMethod)) {
             walletService.chargeRental(userId, rentalId, rentalTotal.add(serviceFee).add(deliveryFee), depositTotal);
         }
+        boolean pendingProviderPayment = "ZALOPAY".equals(paymentMethod);
         jdbc.update("""
                 INSERT INTO payments (rental_id, method, provider, amount, status, paid_at)
-                VALUES (?, ?, ?, ?, 'PAID', CURRENT_TIMESTAMP)
-                """, rentalId, paymentMethod, paymentMethod, total);
-        jdbc.update("""
-                INSERT INTO user_notifications(user_id,type,title,message,target_url)
-                SELECT DISTINCT p.owner_id,'BOOKING','Có đơn thuê mới',
-                       'Bạn vừa nhận được yêu cầu thuê '||p.name||' ('||?||').','/owner/bookings'
-                FROM rental_items ri JOIN products p ON p.id=ri.product_id WHERE ri.rental_id=?
-                """,rentalCode,rentalId);
+                VALUES (?, ?, ?, ?, ?, CASE WHEN ? THEN NULL ELSE CURRENT_TIMESTAMP END)
+                """, rentalId, paymentMethod, paymentMethod, total, pendingProviderPayment ? "PENDING" : "PAID", pendingProviderPayment);
+        String paymentUrl = null;
+        if (pendingProviderPayment) {
+            paymentUrl = zaloPayRentalPaymentService.start(userId, rentalId, total).paymentUrl();
+        } else {
+            jdbc.update("""
+                    INSERT INTO user_notifications(user_id,type,title,message,target_url)
+                    SELECT DISTINCT p.owner_id,'BOOKING','Có đơn thuê mới',
+                           'Bạn vừa nhận được yêu cầu thuê '||p.name||' ('||?||').','/owner/bookings'
+                    FROM rental_items ri JOIN products p ON p.id=ri.product_id WHERE ri.rental_id=?
+                    """, rentalCode, rentalId);
+        }
         jdbc.update("DELETE FROM cart_items WHERE cart_id = ?", cartId);
         return new CheckoutResponse(rentalId, rentalCode, total, rentalTotal, depositTotal, serviceFee,
-                "PENDING", "PAID", paymentMethod, LocalDateTime.now(), rentalSubtotal,
-                studentDiscountAmount, deliveryFee);
+                "PENDING", pendingProviderPayment ? "PENDING" : "PAID", paymentMethod, LocalDateTime.now(), rentalSubtotal,
+                studentDiscountAmount, deliveryFee, paymentUrl);
     }
 
     @Transactional(readOnly = true)
@@ -320,11 +332,42 @@ public class ShoppingService {
                 SELECT COALESCE(SUM(deposit_amount), 0) FROM rentals
                 WHERE renter_id = ? AND UPPER(COALESCE(status, '')) NOT IN ('COMPLETED', 'CANCELLED', 'CANCELED', 'REJECTED')
                 """, BigDecimal.class, userId);
+        TrustScoreStats trustStats = jdbc.queryForObject("""
+                SELECT COUNT(DISTINCT CASE WHEN EXISTS (
+                           SELECT 1 FROM rental_items completed_item WHERE completed_item.rental_id = r.id
+                       ) AND NOT EXISTS (
+                           SELECT 1 FROM rental_items incomplete
+                           WHERE incomplete.rental_id = r.id
+                             AND UPPER(COALESCE(incomplete.status, r.status, '')) NOT IN ('COMPLETED','COMPLETE','RETURNED','CLOSED')
+                       ) THEN r.id END)::integer AS completed_rentals,
+                       AVG(owner_review.rating)::numeric AS average_owner_rating
+                FROM rentals r
+                LEFT JOIN reviews owner_review
+                  ON owner_review.rental_id = r.id
+                 AND owner_review.reviewed_user_id = r.renter_id
+                 AND EXISTS (
+                     SELECT 1 FROM rental_items reviewed_item
+                     JOIN products reviewed_product ON reviewed_product.id = reviewed_item.product_id
+                     WHERE reviewed_item.rental_id = r.id
+                       AND reviewed_product.owner_id = owner_review.user_id
+                 )
+                WHERE r.renter_id = ?
+                """, (rs, row) -> new TrustScoreStats(rs.getInt("completed_rentals"), rs.getBigDecimal("average_owner_rating")), userId);
         List<RentalSummary> history = queryRentalSummaries(userId, 20);
         return new RenterDashboard(fullName, rentingDevices == null ? 0 : rentingDevices,
-                pendingReturns == null ? 0 : pendingReturns, zero(totalDeposit), 980,
+                pendingReturns == null ? 0 : pendingReturns, zero(totalDeposit), calculateTrustScore(trustStats),
                 history.stream().limit(3).toList(), history);
     }
+
+    private int calculateTrustScore(TrustScoreStats stats) {
+        int completedBonus = Math.min(stats.completedRentals(), 20) * 5;
+        int reviewAdjustment = stats.averageOwnerRating() == null ? 0
+                : stats.averageOwnerRating().subtract(BigDecimal.valueOf(3))
+                    .multiply(BigDecimal.valueOf(60)).setScale(0, RoundingMode.HALF_UP).intValue();
+        return Math.max(300, Math.min(1000, 700 + completedBonus + reviewAdjustment));
+    }
+
+    private record TrustScoreStats(int completedRentals, BigDecimal averageOwnerRating) {}
 
     @Transactional(readOnly = true)
     public List<RentalSummary> getRentals(long userId) {

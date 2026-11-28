@@ -28,9 +28,10 @@ public class CatalogController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String category,
             @RequestParam(defaultValue = "popular") String sort,
-            @RequestParam(defaultValue = "12") int limit
+            @RequestParam(defaultValue = "12") int limit,
+            @RequestParam(defaultValue = "0") int offset
     ) {
-        return catalogService.getProducts(search, category, sort, limit);
+        return catalogService.getProducts(search, category, sort, limit, offset);
     }
 
     @GetMapping("/{productId}")

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { categories, sortOptions } from '../data/homeData.js'
 import { resolveProductImage } from '../components/home/productImageMap.js'
 import Footer from '../components/layout/Footer.jsx'
 import Header from '../components/layout/Header.jsx'
+import AppIcon from '../components/shared/AppIcon.jsx'
 import { getCatalogProducts } from '../services/productApi.js'
 import { addToCompare } from '../services/shoppingApi.js'
 import { getStoredAuth } from '../services/authApi.js'
@@ -31,7 +32,9 @@ const pageContent = {
   },
 }
 
-const brands = ['Sony', 'Canon', 'RED', 'DJI']
+const PAGE_SIZE = 24
+const apiCategoryBySlug = { 'may-anh': 'camera', 'ong-kinh': 'lens', 'phu-kien': 'accessory', studio: 'studio' }
+const brands = ['Sony', 'Canon', 'Nikon', 'Fujifilm', 'Panasonic', 'Blackmagic', 'RED', 'GoPro', 'Sigma', 'Tamron', 'DJI', 'Rode', 'SmallRig', 'Manfrotto', 'Godox', 'Aputure', 'Nanlite']
 
 function getBrand(product) {
   if (product.brand) return product.brand
@@ -112,7 +115,7 @@ function CatalogProductCard({ product }) {
         <Link className="rounded bg-[#ff5500] px-3 py-2 text-xs font-bold text-white transition hover:bg-orange-600" to={detailPath}>Xem chi tiết</Link>
       </div>
       <div className="flex items-center justify-between gap-2 px-3.5 pb-3">
-        <button aria-label={'Thêm ' + product.name + ' vào danh sách so sánh'} className="rounded border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:border-[#ff5500] hover:text-[#ff5500] disabled:opacity-50" disabled={adding} onClick={handleCompare} type="button">{adding ? 'Đang thêm…' : '⇄ So sánh'}</button>
+        <button aria-label={'Thêm ' + product.name + ' vào danh sách so sánh'} className="inline-flex items-center gap-1.5 rounded border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:border-[#ff5500] hover:text-[#ff5500] disabled:opacity-50" disabled={adding} onClick={handleCompare} type="button">{adding ? 'Đang thêm…' : <><AppIcon className="size-3.5" name="compare" /> So sánh</>}</button>
         {feedback && <span className="line-clamp-2 text-right text-xs text-gray-500" role="status">{feedback}</span>}
       </div>
     </article>
@@ -133,32 +136,39 @@ export default function CategoryPage({ categorySlug }) {
   const [selectedCategories, setSelectedCategories] = useState(slug === 'all' ? [] : [slug])
   const [selectedBrands, setSelectedBrands] = useState([])
   const [maxPrice, setMaxPrice] = useState(8500000)
+  const [page, setPage] = useState(1)
   const [products, setProducts] = useState([])
+  const [hasMore, setHasMore] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [retryToken, setRetryToken] = useState(0)
-
-  useEffect(() => {
-    setSearchValue(new URLSearchParams(location.search).get('search') || '')
-  }, [location.search])
+  const requestVersion = useRef(0)
 
   useEffect(() => {
     const controller = new AbortController()
+    const version = ++requestVersion.current
     const timer = window.setTimeout(async () => {
+      setProducts([])
+      setHasMore(false)
       setIsLoading(true)
       setLoadError('')
       try {
         const result = await getCatalogProducts({
           search: searchValue.trim(),
+          category: selectedCategories.length === 1 ? apiCategoryBySlug[selectedCategories[0]] || '' : '',
           sort: activeSort,
-          limit: 100,
+          limit: PAGE_SIZE + 1,
+          offset: (page - 1) * PAGE_SIZE,
           signal: controller.signal,
         })
-        setProducts(result)
+        if (requestVersion.current === version) {
+          setProducts(result.slice(0, PAGE_SIZE))
+          setHasMore(result.length > PAGE_SIZE)
+        }
       } catch (error) {
-        if (error.name !== 'AbortError') setLoadError(error.message)
+        if (error.name !== 'AbortError' && requestVersion.current === version) setLoadError(error.message)
       } finally {
-        if (!controller.signal.aborted) setIsLoading(false)
+        if (!controller.signal.aborted && requestVersion.current === version) setIsLoading(false)
       }
     }, 250)
 
@@ -166,7 +176,7 @@ export default function CategoryPage({ categorySlug }) {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [activeSort, retryToken, searchValue])
+  }, [activeSort, page, retryToken, searchValue, selectedCategories, slug])
 
   const visibleProducts = useMemo(() => {
     const result = products.filter((product) => {
@@ -180,22 +190,39 @@ export default function CategoryPage({ categorySlug }) {
   }, [activeSort, maxPrice, products, selectedBrands, selectedCategories])
 
   const toggleCategory = (selectedSlug) => {
+    setPage(1)
     setSelectedCategories((previous) => previous.includes(selectedSlug)
       ? previous.filter((item) => item !== selectedSlug)
       : [...previous, selectedSlug])
   }
 
   const toggleBrand = (brand) => {
+    setPage(1)
     setSelectedBrands((previous) => previous.includes(brand)
       ? previous.filter((item) => item !== brand)
       : [...previous, brand])
+  }
+
+  const changeSearch = (value) => {
+    setSearchValue(value)
+    setPage(1)
+  }
+
+  const changeSort = (value) => {
+    setActiveSort(value)
+    setPage(1)
+  }
+
+  const changeMaxPrice = (value) => {
+    setMaxPrice(value)
+    setPage(1)
   }
 
   const scrollToProducts = () => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })
 
   return (
     <div id="top" className="flex min-h-screen flex-col bg-white font-sans text-[#111827]">
-      <Header searchValue={searchValue} onSearchChange={setSearchValue} onSearch={scrollToProducts} />
+      <Header searchValue={searchValue} onSearchChange={changeSearch} onSearch={scrollToProducts} />
       <main id="categories" className="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-16 pt-5 sm:px-6 lg:px-10">
         <nav aria-label="Đường dẫn" className="mb-6 flex items-center gap-2 text-xs text-gray-500">
           <Link className="hover:text-[#ff5500]" to="/">Trang chủ</Link>
@@ -212,7 +239,7 @@ export default function CategoryPage({ categorySlug }) {
               <h1 className="text-2xl font-extrabold leading-8 text-gray-900 sm:text-[30px]">{content.title}</h1>
               <p className="mt-1.5 max-w-2xl text-sm leading-6 text-gray-500">{content.intro}</p>
             </div>
-            <p className="shrink-0 text-sm text-gray-500"><span className="font-semibold text-gray-700">{visibleProducts.length}</span> thiết bị</p>
+              <p className="shrink-0 text-sm text-gray-500">Trang <span className="font-semibold text-gray-700">{page}</span> · {visibleProducts.length} thiết bị</p>
           </div>
         </div>
 
@@ -224,6 +251,7 @@ export default function CategoryPage({ categorySlug }) {
                 setSelectedCategories([])
                 setSelectedBrands([])
                 setMaxPrice(8500000)
+                setPage(1)
               }} type="button">Xóa lọc</button>
             </div>
 
@@ -247,7 +275,7 @@ export default function CategoryPage({ categorySlug }) {
                 className="w-full accent-[#ff5500]"
                 max={8500000}
                 min={200000}
-                onChange={(event) => setMaxPrice(Number(event.target.value))}
+                onChange={(event) => changeMaxPrice(Number(event.target.value))}
                 step={50000}
                 type="range"
                 value={maxPrice}
@@ -270,14 +298,14 @@ export default function CategoryPage({ categorySlug }) {
 
           <section id="products" aria-label="Danh sách thiết bị">
             <div className="mb-4 flex flex-col justify-between gap-3 border-b border-gray-200 pb-3 sm:flex-row sm:items-center">
-              <p className="text-sm text-gray-500">Hiển thị <span className="font-semibold text-gray-800">{visibleProducts.length}</span> thiết bị</p>
+              <p className="text-sm text-gray-500">Trang <span className="font-semibold text-gray-800">{page}</span> · <span className="font-semibold text-gray-800">{visibleProducts.length}</span> thiết bị trên trang</p>
               <div aria-label="Sắp xếp thiết bị" className="flex flex-wrap items-center gap-1">
                 {sortOptions.map((option) => (
                   <button
                     aria-pressed={activeSort === option.key}
                     className={'rounded-md px-3 py-2 text-xs transition ' + (activeSort === option.key ? 'bg-[#fff0e9] font-bold text-[#ef4e0b]' : 'text-gray-500 hover:bg-gray-100')}
                     key={option.key}
-                    onClick={() => setActiveSort(option.key)}
+                    onClick={() => changeSort(option.key)}
                     type="button"
                   >
                     {option.label}
@@ -309,6 +337,12 @@ export default function CategoryPage({ categorySlug }) {
                 }} type="button">Xem tất cả thiết bị</button>
               </div>
             )}
+
+            {(page > 1 || hasMore) && !loadError && <nav aria-label="Phân trang thiết bị" className="mt-7 flex items-center justify-center gap-3">
+              <button aria-label="Trang trước" className="inline-flex h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition hover:border-[#ff5500] hover:text-[#ff5500] disabled:cursor-not-allowed disabled:opacity-40" disabled={page === 1 || isLoading} onClick={() => setPage((current) => Math.max(current - 1, 1))} type="button"><AppIcon name="arrowLeft" /> Trước</button>
+              <span aria-live="polite" className="text-sm font-semibold tabular-nums text-gray-600">Trang {page}</span>
+              <button aria-label="Trang tiếp theo" className="inline-flex h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition hover:border-[#ff5500] hover:text-[#ff5500] disabled:cursor-not-allowed disabled:opacity-40" disabled={!hasMore || isLoading} onClick={() => setPage((current) => current + 1)} type="button">Tiếp <AppIcon name="arrowRight" /></button>
+            </nav>}
 
             <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-lg bg-[#f3f4f6] px-5 py-6 text-center sm:flex-row sm:text-left">
               <div>

@@ -14,6 +14,7 @@ async function request(productId, { method = 'GET', page = 0, size = 10, body, r
         ...(auth?.accessToken ? { Authorization: `Bearer ${auth.accessToken}` } : {}),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
+      ...(method === 'GET' ? { cache: 'no-store' } : {}),
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
   } catch (error) {

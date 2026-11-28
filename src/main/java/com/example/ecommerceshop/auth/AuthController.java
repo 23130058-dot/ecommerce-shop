@@ -6,6 +6,10 @@ import com.example.ecommerceshop.auth.AuthDtos.RegisterRequest;
 import com.example.ecommerceshop.auth.AuthDtos.PhoneCodeRequest;
 import com.example.ecommerceshop.auth.AuthDtos.PhoneCodeResponse;
 import com.example.ecommerceshop.auth.AuthDtos.PhoneLoginRequest;
+import com.example.ecommerceshop.auth.AuthDtos.GoogleLoginRequest;
+import com.example.ecommerceshop.auth.AuthDtos.PasswordResetRequest;
+import com.example.ecommerceshop.auth.AuthDtos.PasswordResetConfirmRequest;
+import com.example.ecommerceshop.auth.AuthDtos.PasswordResetResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,5 +45,20 @@ public class AuthController {
     @PostMapping("/phone-login")
     public AuthResponse phoneLogin(@Valid @RequestBody PhoneLoginRequest request) {
         return authService.loginWithPhone(request);
+    }
+
+    @PostMapping("/google")
+    public AuthResponse googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
+        return authService.loginWithGoogle(request);
+    }
+
+    @PostMapping("/password-reset/request")
+    public PasswordResetResponse requestPasswordReset(@Valid @RequestBody PasswordResetRequest request) {
+        return authService.requestPasswordReset(request);
+    }
+
+    @PostMapping("/password-reset/confirm")
+    public PasswordResetResponse confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmRequest request) {
+        return authService.confirmPasswordReset(request);
     }
 }

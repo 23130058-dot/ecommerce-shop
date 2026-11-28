@@ -11,10 +11,17 @@ public final class AdminReviewDtos {
 
     public record ReviewResponse(long id, long productId, String productName, String reviewerName,
                                  String reviewerEmail, int rating, String comment, String sentiment,
-                                 Double sentimentConfidence, String sentimentSource, String moderationStatus,
+                                 Double sentimentConfidence, String modelSentiment, Double modelConfidence,
+                                 String sentimentSource, String moderationStatus,
                                  boolean sample, LocalDateTime createdAt) {}
 
     public record ReviewPage(List<ReviewResponse> items, int page, int size, long totalElements, int totalPages) {}
+
+    public record CategoryAgreement(String groupKey, String groupLabel, long reviewedExamples,
+                                    long correctPredictions, Double accuracy) {}
+
+    public record SentimentMetrics(com.example.ecommerceshop.review.SentimentClassifier.Benchmark benchmark,
+                                   List<CategoryAgreement> domainAgreement) {}
 
     public record SentimentUpdateRequest(
             @NotBlank @Pattern(regexp = "POSITIVE|NEUTRAL|NEGATIVE", flags = Pattern.Flag.CASE_INSENSITIVE)

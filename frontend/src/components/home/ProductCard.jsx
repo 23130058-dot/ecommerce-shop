@@ -5,6 +5,7 @@ import { getStoredAuth } from '../../services/authApi.js'
 import { addToCompare, addToWishlist } from '../../services/shoppingApi.js'
 import { showToast } from '../../services/toast.js'
 import { resolveProductImage } from './productImageMap.js'
+import AppIcon from '../shared/AppIcon.jsx'
 
 export default function ProductCard({ product }) {
   const navigate = useNavigate()
@@ -64,8 +65,8 @@ export default function ProductCard({ product }) {
           <Link className="shrink-0 text-xs font-bold text-[#ff5500] hover:text-orange-700" to={'/products/' + product.id}>CHI TIẾT</Link>
         </div>
         <div className="mt-2 flex gap-2">
-          <button className="flex-1 rounded-md border border-gray-200 px-2 py-1.5 text-xs font-semibold text-gray-600 transition hover:border-orange-300 hover:text-[#ed4b0a] disabled:opacity-50" disabled={Boolean(busyAction)} onClick={() => saveProduct('wishlist')} type="button">♡ Lưu</button>
-          <button className="flex-1 rounded-md border border-gray-200 px-2 py-1.5 text-xs font-semibold text-gray-600 transition hover:border-orange-300 hover:text-[#ed4b0a] disabled:opacity-50" disabled={Boolean(busyAction)} onClick={() => saveProduct('compare')} type="button">⇄ So sánh</button>
+          <button className="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-gray-200 px-2 py-1.5 text-xs font-semibold text-gray-600 transition hover:border-orange-300 hover:text-[#ed4b0a] disabled:opacity-50" disabled={Boolean(busyAction)} onClick={() => saveProduct('wishlist')} type="button"><AppIcon className="size-3.5" name="heart" /> Lưu</button>
+          <button className="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-gray-200 px-2 py-1.5 text-xs font-semibold text-gray-600 transition hover:border-orange-300 hover:text-[#ed4b0a] disabled:opacity-50" disabled={Boolean(busyAction)} onClick={() => saveProduct('compare')} type="button"><AppIcon className="size-3.5" name="compare" /> So sánh</button>
         </div>
       </div>
     </article>

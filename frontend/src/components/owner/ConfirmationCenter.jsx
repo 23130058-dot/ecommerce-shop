@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom'
-import OwnerIcon from './OwnerIcon'
 
 const orders = [
     {

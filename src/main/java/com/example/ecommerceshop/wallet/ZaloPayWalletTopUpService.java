@@ -6,6 +6,7 @@ import com.example.ecommerceshop.wallet.ZaloPayWalletTopUpDtos.RedirectConfirmat
 import com.example.ecommerceshop.wallet.ZaloPayWalletTopUpDtos.StartRequest;
 import com.example.ecommerceshop.wallet.ZaloPayWalletTopUpDtos.StartResponse;
 import com.example.ecommerceshop.wallet.ZaloPayWalletTopUpDtos.StatusResponse;
+import com.example.ecommerceshop.shopping.ZaloPayRentalPaymentService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -47,6 +48,7 @@ public class ZaloPayWalletTopUpService {
 
     private final JdbcTemplate jdbc;
     private final WalletService walletService;
+    private final ZaloPayRentalPaymentService rentalPaymentService;
     private final JsonMapper jsonMapper;
     private final HttpClient httpClient;
     private final boolean enabled;
@@ -60,6 +62,7 @@ public class ZaloPayWalletTopUpService {
     public ZaloPayWalletTopUpService(
             JdbcTemplate jdbc,
             WalletService walletService,
+            ZaloPayRentalPaymentService rentalPaymentService,
             JsonMapper jsonMapper,
             @Value("${app.wallet.zalopay.enabled:true}") boolean enabled,
             @Value("${app.wallet.zalopay.app-id:554}") String appId,
@@ -70,6 +73,7 @@ public class ZaloPayWalletTopUpService {
             @Value("${app.wallet.zalopay.redirect-url:http://localhost:5173/wallet/top-up-result}") String redirectUrl) {
         this.jdbc = jdbc;
         this.walletService = walletService;
+        this.rentalPaymentService = rentalPaymentService;
         this.jsonMapper = jsonMapper;
         this.enabled = enabled;
         this.appId = appId;
@@ -215,7 +219,8 @@ public class ZaloPayWalletTopUpService {
         }
 
         TopUpRow topUp = findByOrder(null, appTransId, true);
-        if (topUp == null || topUp.amount() != amount) return new CallbackResponse(-1, "order or amount mismatch");
+        if (topUp == null) return rentalPaymentService.acceptCallback(callback);
+        if (topUp.amount() != amount) return new CallbackResponse(-1, "order or amount mismatch");
         completeTopUp(topUp, zpTransId);
         return new CallbackResponse(1, "success");
     }

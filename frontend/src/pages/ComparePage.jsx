@@ -6,6 +6,7 @@ import Header from '../components/layout/Header.jsx'
 import { getStoredAuth } from '../services/authApi.js'
 import { addToCart, clearCompare, getCompareItems, removeFromCompare } from '../services/shoppingApi.js'
 import { showToast } from '../services/toast.js'
+import AppIcon from '../components/shared/AppIcon.jsx'
 
 function money(value) {
   return `${Number(value || 0).toLocaleString('vi-VN')}đ`
@@ -153,15 +154,15 @@ export default function ComparePage() {
 
             <div className="mt-5 grid gap-3 md:grid-cols-3">
               {[
-                ['◇', 'Cần hỗ trợ tư vấn?', 'Chuyên gia LensRent có thể giúp bạn chọn thiết bị phù hợp.', 'Nhận tư vấn ngay'],
-                ['＋', 'Thuê theo combo', 'Kết hợp thân máy và phụ kiện để sẵn sàng cho buổi chụp.', 'Xem thêm thiết bị'],
-                ['▣', 'Chính sách bảo hiểm', 'Tìm hiểu quy định bảo hiểm và hỗ trợ khi thuê thiết bị.', 'Tìm hiểu thêm'],
-              ].map(([icon, title, text, link]) => <div className="rounded-xl border border-gray-200 bg-white p-4" key={title}><span className="flex size-8 items-center justify-center rounded-lg bg-orange-50 text-[#ed4b0a]">{icon}</span><h2 className="mt-2 text-sm font-bold">{title}</h2><p className="mt-1 text-xs leading-5 text-gray-500">{text}</p><Link className="mt-2 inline-block text-xs font-bold text-[#ed4b0a]" to="/categories">{link} →</Link></div>)}
+                ['chat', 'Cần hỗ trợ tư vấn?', 'Chuyên gia LensRent có thể giúp bạn chọn thiết bị phù hợp.', 'Nhận tư vấn ngay'],
+                ['camera', 'Thuê theo combo', 'Kết hợp thân máy và phụ kiện để sẵn sàng cho buổi chụp.', 'Xem thêm thiết bị'],
+                ['shield', 'Chính sách bảo hiểm', 'Tìm hiểu quy định bảo hiểm và hỗ trợ khi thuê thiết bị.', 'Tìm hiểu thêm'],
+              ].map(([icon, title, text, link]) => <div className="rounded-xl border border-gray-200 bg-white p-4" key={title}><span className="flex size-8 items-center justify-center rounded-lg bg-orange-50 text-[#ed4b0a]"><AppIcon className="size-4" name={icon} /></span><h2 className="mt-2 text-sm font-bold">{title}</h2><p className="mt-1 text-xs leading-5 text-gray-500">{text}</p><Link className="mt-2 inline-block text-xs font-bold text-[#ed4b0a]" to="/categories">{link} →</Link></div>)}
             </div>
           </>
         ) : (
           <section className="mt-6 flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-white px-5 text-center">
-            <span className="flex size-12 items-center justify-center rounded-full bg-orange-50 text-2xl text-[#ff5500]">⇄</span>
+            <span className="flex size-12 items-center justify-center rounded-full bg-orange-50 text-[#ff5500]"><AppIcon className="size-5" name="compare" /></span>
             <h2 className="mt-3 text-base font-bold">Chưa có thiết bị để so sánh</h2>
             <p className="mt-1 text-sm text-gray-500">Mở danh mục và chọn “So sánh” ở những thiết bị bạn đang cân nhắc.</p>
             <Link className="mt-4 rounded-lg bg-[#ff5500] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-orange-600" to="/categories">Khám phá thiết bị</Link>

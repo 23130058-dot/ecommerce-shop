@@ -68,18 +68,40 @@ Lệnh trên giữ lại dữ liệu trong Docker volume. Không thêm -v nếu 
 
 ## Chạy backend
 
-### Cấu hình gửi mã SMS
+### Cấu hình gửi SMS và email
 
-Đăng nhập bằng số điện thoại và xác minh số điện thoại dùng SMS OTP qua Infobip. Đặt các biến môi trường sau trong terminal dùng để chạy backend (không commit API key):
+Backend tự nạp các biến trong `.env` ở thư mục gốc khi chạy từ root project. Sao chép `.env.example` thành `.env`, sau đó điền API key Infobip và thông tin SMTP của tài khoản gửi. `.env` đã được Git bỏ qua; không commit API key hoặc mật khẩu SMTP.
 
-~~~powershell
-$env:INFOBIP_API_KEY = "..."
-$env:INFOBIP_BASE_URL = "your-account.api.infobip.com"
-$env:INFOBIP_SENDER = "InfoSMS"
-.\mvnw.cmd spring-boot:run
-~~~
+Các trường `INFOBIP_API_KEY`, `INFOBIP_BASE_URL` và `INFOBIP_SENDER` dùng cho OTP đăng nhập/xác minh. Tài khoản Infobip dùng thử chỉ gửi được tới số điện thoại đã xác minh trong Infobip. Email thông báo và đặt lại mật khẩu dùng `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` và `MAIL_FROM`; với Gmail, hãy dùng mật khẩu ứng dụng. Để chạy bằng IntelliJ với working directory khác, có thể đặt các biến tương tự trong Run/Debug Configuration → Environment variables.
 
 Số điện thoại đăng nhập phải được xác minh trong Cài đặt tài khoản trước. Mã OTP hết hạn sau 5 phút; backend chỉ lưu mã đã băm và giới hạn yêu cầu gửi lại. Tài khoản Infobip dùng thử chỉ gửi được tới số điện thoại đã xác minh trong Infobip.
+
+### Cấu hình đăng nhập Google
+
+Đăng nhập và đăng ký Google dùng Google Identity Services. Tạo OAuth Client ID loại Web trong Google Cloud Console, thêm `http://localhost:5173` vào Authorized JavaScript origins, rồi cấu hình cùng một Client ID ở frontend và backend:
+
+Trong Google Cloud Console, đặt OAuth Client ID loại Web và thêm `http://localhost:5173` vào Authorized JavaScript origins. Với frontend, mở PowerShell trong thư mục `frontend`; với backend chạy bằng IntelliJ, nhập biến ở Run/Debug Configuration → Environment variables:
+
+~~~powershell
+# Terminal frontend, trước khi chạy npm run dev
+$env:VITE_GOOGLE_CLIENT_ID = "your-web-client-id.apps.googleusercontent.com"
+npm run dev
+
+# Terminal backend, trước khi chạy Maven
+$env:GOOGLE_CLIENT_ID = "your-web-client-id.apps.googleusercontent.com"
+~~~
+
+Khi chạy backend từ IntelliJ, đặt `GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com` trong Environment variables của cấu hình chạy ứng dụng.
+
+Backend xác minh chữ ký ID token bằng Google public keys, kiểm tra issuer, audience, email đã xác minh và trạng thái tài khoản trước khi phát JWT LensRent. Không đặt Client Secret trong frontend; luồng này chỉ cần OAuth Web Client ID.
+
+Client ID của project đã được đặt trong `frontend/.env` và làm giá trị mặc định cho backend. Nếu đổi OAuth client, cập nhật `VITE_GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_ID` theo cùng một ID rồi khởi động lại cả frontend và backend. Client ID là mã nhận diện công khai dành cho ứng dụng web; không thêm Client Secret vào frontend.
+
+### Quên mật khẩu và thông báo email
+
+Quên mật khẩu gửi mã 6 số tới số điện thoại đã xác minh của tài khoản; nếu chưa có số đã xác minh, hệ thống gửi mã qua email. Mã hết hạn sau 10 phút và giới hạn 5 lần nhập sai. Cần cấu hình Infobip cho SMS như phần trên hoặc SMTP để gửi email.
+
+Email thông báo được đưa vào outbox sau khi ứng dụng tạo thông báo trong app, theo tùy chọn email và nhóm thông báo của người dùng. Nếu SMTP chưa cấu hình, email thật chưa gửi được; thông báo trong ứng dụng vẫn hoạt động. `.env.example` chỉ là mẫu, hãy tạo `.env` riêng trước khi chạy.
 
 ### Cách dùng IntelliJ IDEA
 
@@ -129,7 +151,7 @@ macOS/Linux/Git Bash:
 2. Tìm thiết bị ở trang chủ hoặc danh mục; mở thẻ sản phẩm để xem chi tiết, chọn ngày thuê và thêm vào giỏ.
 3. Có thể lưu thiết bị vào Wishlist hoặc thêm vào So sánh. Các mục này được lưu theo tài khoản.
 4. Giỏ hàng giữ số lượng thiết bị trong 10 phút. Nếu chưa hoàn tất thanh toán khi hết thời gian, chỗ giữ được trả lại kho; hãy kiểm tra lại giỏ trước khi thanh toán.
-5. Trong bước xác nhận giỏ, nhập thời gian thuê, cách nhận thiết bị và thông tin liên hệ. Bước thanh toán hiện là mô phỏng: nhấn xác nhận thanh toán sẽ tạo đơn và ghi nhận trạng thái đã thanh toán, chưa kết nối cổng thanh toán thật.
+5. Trong bước xác nhận giỏ, nhập thời gian thuê, cách nhận thiết bị và thông tin liên hệ. Chọn thanh toán qua ZaloPay Sandbox hoặc số dư Ví LensRent. Giao dịch ZaloPay chỉ được ghi nhận sau khi backend xác minh trạng thái với ZaloPay; thanh toán Ví LensRent trừ số dư khả dụng.
 6. Theo dõi đơn và thiết bị đang thuê trong khu vực Renter. Thông tin cá nhân, ảnh đại diện và mật khẩu có thể quản lý ở phần hồ sơ/cài đặt tài khoản.
 
 Backend từ chối thêm vào giỏ, cập nhật giỏ hoặc thanh toán nếu người đang đăng nhập là chủ sở hữu sản phẩm. Quy tắc này được kiểm tra lại trong backend ở mỗi bước thuê.
@@ -152,9 +174,13 @@ Không cho phép đăng ký công khai tự chọn role ADMIN. Backend chỉ cho
 
 ## Các trang và chức năng hiện có
 
+### Bộ dữ liệu sản phẩm mẫu
+
+Migration `V32` tạo 1.000 listing, 50 gian hàng Owner và ảnh chi tiết; danh sách sản phẩm hỗ trợ tải thêm theo từng trang. Tài khoản dùng thử, mô tả dữ liệu và nguồn ảnh được ghi trong [DEMO_CATALOG.md](DEMO_CATALOG.md).
+
 - Trang chủ, danh mục, tìm kiếm và trang chi tiết sản phẩm lấy dữ liệu thiết bị từ PostgreSQL.
 - Wishlist, So sánh và Giỏ hàng lưu theo người dùng đã đăng nhập.
-- Checkout tạo đơn thuê, ghi nhận thanh toán mô phỏng và hiển thị trang xác nhận đơn.
+- Checkout nhận thanh toán qua ZaloPay Sandbox hoặc Ví LensRent và hiển thị trang xác nhận đơn.
 - Renter xem hồ sơ, cài đặt tài khoản, lịch sử đơn và thiết bị đang thuê.
 - Owner đăng/quản lý thiết bị, xác nhận yêu cầu thuê và theo dõi đơn của sản phẩm mình sở hữu.
 - Admin xem tổng quan, tìm kiếm/lọc người dùng và khóa hoặc mở khóa tài khoản.

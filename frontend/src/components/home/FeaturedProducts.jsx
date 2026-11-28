@@ -1,4 +1,5 @@
 import { sortOptions } from '../../data/homeData.js'
+import AppIcon from '../shared/AppIcon.jsx'
 import ProductCard from './ProductCard.jsx'
 
 export default function FeaturedProducts({
@@ -9,6 +10,10 @@ export default function FeaturedProducts({
   isLoading,
   loadError,
   onRetry,
+  currentPage,
+  hasPreviousPage,
+  hasNextPage,
+  onPageChange,
 }) {
   return (
     <section className="bg-[#f3f4f6] py-14 sm:py-16" id="products">
@@ -52,6 +57,30 @@ export default function FeaturedProducts({
           <div className="rounded-xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center text-sm text-gray-500">
             Không tìm thấy thiết bị phù hợp với “{searchValue}”. Thử tìm “camera” hoặc “lens” nhé.
           </div>
+        )}
+
+        {(hasPreviousPage || hasNextPage) && (
+          <nav aria-label="Phân trang sản phẩm nổi bật" className="mt-7 flex items-center justify-center gap-3">
+            <button
+              aria-label="Trang trước"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition hover:border-orange-300 hover:text-[#ff5500] disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={!hasPreviousPage || isLoading}
+              onClick={() => onPageChange((page) => Math.max(page - 1, 1))}
+              type="button"
+            >
+              <AppIcon name="arrowLeft" /> Trước
+            </button>
+            <span aria-live="polite" className="text-sm font-semibold tabular-nums text-gray-600">Trang {currentPage}</span>
+            <button
+              aria-label="Trang tiếp theo"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-700 transition hover:border-orange-300 hover:text-[#ff5500] disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={!hasNextPage || isLoading}
+              onClick={() => onPageChange((page) => page + 1)}
+              type="button"
+            >
+              Tiếp <AppIcon name="arrowRight" />
+            </button>
+          </nav>
         )}
 
         <div className="mt-8 flex justify-center">

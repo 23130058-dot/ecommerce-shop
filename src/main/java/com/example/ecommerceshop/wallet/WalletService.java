@@ -54,7 +54,7 @@ public class WalletService {
         BigDecimal charge=rentalAndFees.add(deposit).setScale(2,java.math.RoundingMode.HALF_UP);
         AccountBalance before=balance(userId);
         if(before.available().compareTo(charge)<0)
-            throw new ResponseStatusException(HttpStatus.CONFLICT,"Số dư ví không đủ. Hãy nạp thêm hoặc chọn thanh toán mô phỏng.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Số dư ví không đủ. Hãy nạp thêm hoặc thanh toán trực tiếp qua ZaloPay.");
         BigDecimal available=before.available().subtract(charge);
         BigDecimal held=before.held().add(deposit);
         jdbc.update("UPDATE wallet_accounts SET available_balance=?,held_balance=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?",available,held,userId);

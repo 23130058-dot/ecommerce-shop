@@ -66,6 +66,8 @@ export const updateCartItem = (itemId, payload) => request(`/cart/${encodeURICom
 export const removeCartItem = (itemId) => request(`/cart/${encodeURIComponent(itemId)}`, { method: 'DELETE' })
 export const clearCart = () => request('/cart', { method: 'DELETE' })
 export const checkoutCart = (payload) => request('/cart/checkout', { method: 'POST', body: payload })
+export const confirmZaloPayRentalPayment = (redirect) => request('/checkout/zalopay/redirect', { method: 'POST', body: redirect })
+export const getZaloPayRentalPaymentStatus = (orderId) => request(`/checkout/zalopay/${encodeURIComponent(orderId)}`)
 export const getRenterDashboard = (options) => request('/renter/dashboard', options)
 export const getCurrentRentalItems = (options) => request('/renter/current-rentals', options)
 export const getRentals = (options) => request('/rentals', options)

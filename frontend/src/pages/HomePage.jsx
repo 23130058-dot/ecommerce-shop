@@ -9,10 +9,14 @@ import Footer from '../components/layout/Footer.jsx'
 import Header from '../components/layout/Header.jsx'
 import { getCatalogProducts } from '../services/productApi.js'
 
+const HOME_PAGE_SIZE = 8
+
 export default function HomePage() {
   const [searchValue, setSearchValue] = useState('')
   const [activeFilter, setActiveFilter] = useState('best-selling')
+  const [page, setPage] = useState(1)
   const [products, setProducts] = useState([])
+  const [hasNextPage, setHasNextPage] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [retryToken, setRetryToken] = useState(0)
@@ -20,15 +24,20 @@ export default function HomePage() {
   useEffect(() => {
     const controller = new AbortController()
     const timer = window.setTimeout(async () => {
+      setProducts([])
+      setHasNextPage(false)
       setIsLoading(true)
       setLoadError('')
       try {
         const result = await getCatalogProducts({
           search: searchValue.trim(),
           sort: activeFilter,
+          limit: HOME_PAGE_SIZE + 1,
+          offset: (page - 1) * HOME_PAGE_SIZE,
           signal: controller.signal,
         })
-        setProducts(result)
+        setProducts(result.slice(0, HOME_PAGE_SIZE))
+        setHasNextPage(result.length > HOME_PAGE_SIZE)
       } catch (error) {
         if (error.name !== 'AbortError') setLoadError(error.message)
       } finally {
@@ -40,20 +49,34 @@ export default function HomePage() {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [activeFilter, retryToken, searchValue])
+  }, [activeFilter, page, retryToken, searchValue])
+
+  const changeSearch = (value) => {
+    setSearchValue(value)
+    setPage(1)
+  }
+
+  const changeSort = (value) => {
+    setActiveFilter(value)
+    setPage(1)
+  }
 
   const scrollToProducts = () => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })
 
   return (
     <div id="top" className="flex min-h-screen flex-col bg-white font-sans text-[#111827]">
-      <Header searchValue={searchValue} onSearchChange={setSearchValue} onSearch={scrollToProducts} />
+      <Header searchValue={searchValue} onSearchChange={changeSearch} onSearch={scrollToProducts} />
       <main className="flex-1">
-        <Hero searchValue={searchValue} onSearchChange={setSearchValue} onSearch={scrollToProducts} />
+        <Hero searchValue={searchValue} onSearchChange={changeSearch} onSearch={scrollToProducts} />
         <CategoriesSection />
         <FeaturedProducts
           products={products}
           activeFilter={activeFilter}
-          onSelectFilter={setActiveFilter}
+          onSelectFilter={changeSort}
+          currentPage={page}
+          hasPreviousPage={page > 1}
+          hasNextPage={hasNextPage}
+          onPageChange={setPage}
           searchValue={searchValue}
           isLoading={isLoading}
           loadError={loadError}

@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from '
 import CategoryPage from './pages/CategoryPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx'
 import OwnerPage from './pages/OwnerPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import RenterPage from './pages/RenterPage.jsx'
@@ -21,6 +22,7 @@ import CartPage from './pages/CartPage.jsx'
 import CheckoutPage from './pages/CheckoutPage.jsx'
 import OrderConfirmationPage from './pages/OrderConfirmationPage.jsx'
 import WalletTopUpResultPage from './pages/WalletTopUpResultPage.jsx'
+import ZaloPayRentalResultPage from './pages/ZaloPayRentalResultPage.jsx'
 import { getStoredAuth } from './services/authApi.js'
 import ToastViewport from './components/layout/ToastViewport.jsx'
 import ChatWidget from './components/layout/ChatWidget.jsx'
@@ -35,7 +37,8 @@ function AdminOnly({ children }) {
 
 function CategoryRoute() {
   const { categorySlug } = useParams()
-  return <CategoryPage categorySlug={categorySlug} />
+  const location = useLocation()
+  return <CategoryPage categorySlug={categorySlug} key={`${location.pathname}${location.search}`} />
 }
 
 function LegacyAccountSettingsRoute() {
@@ -60,7 +63,9 @@ function App() {
         <Route path="/checkout/payment" element={<CheckoutPage />} />
         <Route path="/checkout/complete/:rentalId" element={<OrderConfirmationPage />} />
         <Route path="/wallet/top-up-result" element={<WalletTopUpResultPage />} />
+        <Route path="/checkout/zalopay-result" element={<ZaloPayRentalResultPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/admin" element={<AdminOnly><AdminDashboardPage /></AdminOnly>} />
         <Route path="/admin/users" element={<AdminOnly><AdminUsersPage /></AdminOnly>} />
@@ -70,7 +75,7 @@ function App() {
         <Route path="/admin/disputes" element={<AdminOnly><AdminMarketplacePage /></AdminOnly>} />
         <Route path="/admin/verifications" element={<AdminOnly><AdminVerificationsPage /></AdminOnly>} />
         <Route path="/admin/reviews" element={<AdminOnly><AdminReviewsPage /></AdminOnly>} />
-        <Route path="/categories" element={<CategoryPage categorySlug="all" />} />
+        <Route path="/categories" element={<CategoryRoute />} />
         <Route path="/categories/:categorySlug" element={<CategoryRoute />} />
         <Route path="/owner/*" element={<OwnerPage />} />
         <Route path="/account/settings" element={<AccountSettingsPage />} />

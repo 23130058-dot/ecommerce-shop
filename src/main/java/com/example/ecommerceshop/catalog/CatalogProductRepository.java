@@ -51,13 +51,14 @@ public interface CatalogProductRepository extends Repository<User, Long> {
                      ),0) END DESC,
                      p.created_at DESC,
                      p.id DESC
-            LIMIT :limit
+            LIMIT :limit OFFSET :offset
             """, nativeQuery = true)
     List<CatalogProductProjection> searchCatalog(
             @Param("search") String search,
             @Param("category") String category,
             @Param("sort") String sort,
-            @Param("limit") int limit);
+            @Param("limit") int limit,
+            @Param("offset") int offset);
 
     @Query(value = """
             SELECT p.id AS id,

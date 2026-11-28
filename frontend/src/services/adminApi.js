@@ -142,6 +142,7 @@ export const getAdminReviews = ({ search = '', sentiment = 'all', status = 'all'
   if (search.trim()) params.set('search', search.trim())
   return requestAdminApi(`/api/admin/reviews?${params}`)
 }
+export const getAdminSentimentMetrics = () => requestAdminApi('/api/admin/reviews/sentiment-metrics')
 export const updateAdminReviewSentiment = (reviewId, sentiment) => requestAdminApi(`/api/admin/reviews/${reviewId}/sentiment`, { method: 'PATCH', body: JSON.stringify({ sentiment }) })
 export const updateAdminReviewVisibility = (reviewId, status) => requestAdminApi(`/api/admin/reviews/${reviewId}/visibility`, { method: 'PATCH', body: JSON.stringify({ status }) })
 export const deleteAdminReview = (reviewId) => requestAdminApi(`/api/admin/reviews/${reviewId}`, { method: 'DELETE' })

@@ -6,6 +6,7 @@ import Header from '../components/layout/Header.jsx'
 import { getStoredAuth } from '../services/authApi.js'
 import { addToCart, clearWishlist, getWishlist, removeFromWishlist } from '../services/shoppingApi.js'
 import { showToast } from '../services/toast.js'
+import AppIcon from '../components/shared/AppIcon.jsx'
 
 const categories = [
   { id: 'all', label: 'Tất cả' },
@@ -155,7 +156,7 @@ export default function WishlistPage() {
           </div>
         ) : (
           <section className="mt-6 flex min-h-64 flex-col items-center justify-center rounded-xl bg-[#f0f1f3] px-5 text-center">
-            <span className="flex size-12 items-center justify-center rounded-full bg-white text-2xl text-[#ff5500]">♡</span>
+            <span className="flex size-12 items-center justify-center rounded-full bg-white text-[#ff5500]"><AppIcon className="size-5" name="heart" /></span>
             <h2 className="mt-3 text-base font-bold">Tìm thêm thiết bị cho dự án của bạn?</h2>
             <p className="mt-1 max-w-lg text-sm text-gray-500">Khám phá máy ảnh, ống kính và phụ kiện chuyên nghiệp để lưu vào danh sách yêu thích.</p>
             <Link className="mt-4 rounded-lg bg-[#ff5500] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-orange-600" to="/categories">Khám phá thiết bị</Link>

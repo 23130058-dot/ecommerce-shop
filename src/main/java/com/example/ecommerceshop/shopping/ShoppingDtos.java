@@ -59,7 +59,7 @@ public final class ShoppingDtos {
 
     public record CheckoutRequest(
             @NotBlank String deliveryMethod,
-            @Pattern(regexp = "WALLET|MANUAL", flags = Pattern.Flag.CASE_INSENSITIVE)
+            @Pattern(regexp = "WALLET|ZALOPAY", flags = Pattern.Flag.CASE_INSENSITIVE)
             String paymentMethod,
             String deliveryAddress,
             String district,
@@ -82,8 +82,12 @@ public final class ShoppingDtos {
             LocalDateTime createdAt,
             BigDecimal rentalSubtotal,
             BigDecimal studentDiscountAmount,
-            BigDecimal deliveryFee
+            BigDecimal deliveryFee,
+            String paymentUrl
     ) {}
+
+    public record RentalPaymentStatus(String orderId, Long rentalId, BigDecimal amount,
+                                      String status, LocalDateTime createdAt) {}
 
     public record RentalSummary(
             Long rentalId,

@@ -15,6 +15,8 @@ import com.example.ecommerceshop.shopping.ShoppingDtos.RentalChatMessageResponse
 import com.example.ecommerceshop.shopping.ShoppingDtos.RenterChatConversationResponse;
 import com.example.ecommerceshop.shopping.ShoppingDtos.SendRentalChatMessageRequest;
 import com.example.ecommerceshop.shopping.ShoppingDtos.RenterNotificationResponse;
+import com.example.ecommerceshop.shopping.ShoppingDtos.RentalPaymentStatus;
+import com.example.ecommerceshop.wallet.ZaloPayWalletTopUpDtos.RedirectConfirmation;
 import com.example.ecommerceshop.marketplace.MarketplaceService;
 import com.example.ecommerceshop.marketplace.MarketplaceDtos.CreateRentalDisputeRequest;
 import jakarta.validation.Valid;
@@ -39,10 +41,13 @@ import java.util.List;
 public class ShoppingController {
     private final ShoppingService shoppingService;
     private final MarketplaceService marketplaceService;
+    private final ZaloPayRentalPaymentService zaloPayRentalPaymentService;
 
-    public ShoppingController(ShoppingService shoppingService, MarketplaceService marketplaceService) {
+    public ShoppingController(ShoppingService shoppingService, MarketplaceService marketplaceService,
+                              ZaloPayRentalPaymentService zaloPayRentalPaymentService) {
         this.shoppingService = shoppingService;
         this.marketplaceService = marketplaceService;
+        this.zaloPayRentalPaymentService = zaloPayRentalPaymentService;
     }
 
     @GetMapping("/wishlist")
@@ -120,6 +125,17 @@ public class ShoppingController {
     @PostMapping("/cart/checkout")
     public CheckoutResponse checkout(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CheckoutRequest request) {
         return shoppingService.checkout(userId(jwt), request);
+    }
+
+    @PostMapping("/checkout/zalopay/redirect")
+    public RentalPaymentStatus confirmZaloPayRental(@AuthenticationPrincipal Jwt jwt,
+                                                     @RequestBody RedirectConfirmation redirect) {
+        return zaloPayRentalPaymentService.confirmRedirect(userId(jwt), redirect);
+    }
+
+    @GetMapping("/checkout/zalopay/{orderId}")
+    public RentalPaymentStatus zaloPayRentalStatus(@AuthenticationPrincipal Jwt jwt, @PathVariable String orderId) {
+        return zaloPayRentalPaymentService.status(userId(jwt), orderId);
     }
 
     @GetMapping("/renter/dashboard")

@@ -6,6 +6,7 @@ import { resolveProductImage } from '../components/home/productImageMap.js'
 import { createMarketplaceReport, getStore, getStores } from '../services/productApi.js'
 import { API_BASE_URL, getStoredAuth } from '../services/authApi.js'
 import { showToast } from '../services/toast.js'
+import AppIcon from '../components/shared/AppIcon.jsx'
 
 const money = (value) => `${Number(value || 0).toLocaleString('vi-VN')}đ`
 const mediaUrl = (value) => value?.startsWith('/uploads/') ? `${API_BASE_URL}${value}` : value
@@ -111,7 +112,7 @@ export default function StoresPage() {
                 {store.businessHours && <p><b className="text-gray-800">Giờ hoạt động:</b> {store.businessHours}</p>}
                 {store.contactPhone && <p><b className="text-gray-800">Điện thoại:</b> <a className="text-[#ff5500] hover:underline" href={`tel:${store.contactPhone}`}>{store.contactPhone}</a></p>}
                 {store.contactEmail && <p><b className="text-gray-800">Email:</b> <a className="text-[#ff5500] hover:underline" href={`mailto:${store.contactEmail}`}>{store.contactEmail}</a></p>}
-                {(externalUrl(store.facebookUrl) || externalUrl(store.instagramUrl)) && <p className="flex gap-4 sm:col-span-2">{externalUrl(store.facebookUrl) && <a className="font-semibold text-[#ff5500] hover:underline" href={externalUrl(store.facebookUrl)} target="_blank" rel="noreferrer">Facebook ↗</a>}{externalUrl(store.instagramUrl) && <a className="font-semibold text-[#ff5500] hover:underline" href={externalUrl(store.instagramUrl)} target="_blank" rel="noreferrer">Instagram ↗</a>}</p>}
+                {(externalUrl(store.facebookUrl) || externalUrl(store.instagramUrl)) && <p className="flex gap-4 sm:col-span-2">{externalUrl(store.facebookUrl) && <a className="inline-flex items-center gap-1 font-semibold text-[#ff5500] hover:underline" href={externalUrl(store.facebookUrl)} target="_blank" rel="noreferrer">Facebook <AppIcon className="size-3.5" name="arrowUpRight" /></a>}{externalUrl(store.instagramUrl) && <a className="inline-flex items-center gap-1 font-semibold text-[#ff5500] hover:underline" href={externalUrl(store.instagramUrl)} target="_blank" rel="noreferrer">Instagram <AppIcon className="size-3.5" name="arrowUpRight" /></a>}</p>}
               </div>}
             {reportTarget === 'store' && <ReportForm ownerId={store.ownerId} onClose={() => setReportTarget(null)} />}
             </div>
