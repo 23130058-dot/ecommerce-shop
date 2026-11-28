@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 import brandMark from '../../assets/lensrent/brand-mark.svg'
 import AccountAvatar from '../layout/AccountAvatar.jsx'
 import useCurrentAccount from '../../hooks/useCurrentAccount.js'
+import AppIcon from '../shared/AppIcon.jsx'
 
 export function AdminIcon({ name, className = 'size-4' }) {
   const common = {
@@ -77,7 +78,7 @@ export default function AdminLayout({ children }) {
           <div className="flex items-center gap-3 sm:gap-5">
             <Link to="/" className="hidden items-center gap-1.5 text-[11px] font-medium text-gray-500 transition hover:text-[#f45116] sm:inline-flex"><AdminIcon name="external" className="size-3.5" /> Xem trang web</Link>
             <button type="button" className="relative flex size-8 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100" aria-label="Thông báo">
-              <span className="text-lg leading-none">♧</span><span className="absolute right-1 top-1 size-2 rounded-full border border-white bg-[#f45116]" />
+              <AppIcon className="size-[18px]" name="bell" /><span className="absolute right-1 top-1 size-2 rounded-full border border-white bg-[#f45116]" />
             </button>
             <div className="flex items-center gap-2.5 border-l border-gray-200 pl-3">
               <AccountAvatar avatarUrl={admin?.avatarUrl} className="size-8" alt="Ảnh đại diện quản trị viên" />

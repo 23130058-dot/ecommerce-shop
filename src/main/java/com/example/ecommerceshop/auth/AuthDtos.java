@@ -40,7 +40,18 @@ public final class AuthDtos {
             @NotBlank @Size(max = 30) String phone,
             @NotBlank @Pattern(regexp = "\\d{6}", message = "Mã đăng nhập gồm 6 chữ số.") String code
     ) {}
+    public record GoogleLoginRequest(@NotBlank @Size(max = 8192) String credential) {}
     public record PhoneCodeResponse(String phone, java.time.LocalDateTime expiresAt) {}
+
+    public record PasswordResetRequest(
+            @NotBlank @Email @Size(max = 255) String email) {}
+
+    public record PasswordResetConfirmRequest(
+            @NotBlank @Email @Size(max = 255) String email,
+            @NotBlank @Pattern(regexp = "\\d{6}", message = "Mã xác minh gồm 6 chữ số.") String code,
+            @NotBlank @Size(min = 8, max = 72, message = "Mật khẩu phải có từ 8 đến 72 ký tự") String newPassword) {}
+
+    public record PasswordResetResponse(String message) {}
 
     public record AuthUserResponse(Long id, String fullName, String email, String role) {
     }

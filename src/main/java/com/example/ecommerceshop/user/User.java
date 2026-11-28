@@ -26,6 +26,9 @@ public class User {
     @Column(name = "password_hash")
     private String passwordHash;
 
+    @Column(name = "google_id", unique = true)
+    private String googleId;
+
     private String phone;
     private LocalDate birthday;
     private String occupation;
@@ -58,6 +61,7 @@ public class User {
     public String getFullName() { return fullName; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
+    public String getGoogleId() { return googleId; }
     public String getPhone() { return phone; }
     public LocalDate getBirthday() { return birthday; }
     public String getOccupation() { return occupation; }
@@ -88,6 +92,7 @@ public class User {
 
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public void setGoogleId(String googleId) { this.googleId = googleId; }
 
     public void updateAdminFields(String fullName, String email, String phone) {
         this.fullName = fullName;

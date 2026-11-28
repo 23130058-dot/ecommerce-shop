@@ -8,7 +8,11 @@ function storageKey(user) {
 
 export function getWorkspacePreference(user) {
   const workspace = window.localStorage.getItem(storageKey(user))
-  return VALID_WORKSPACES.has(workspace) ? workspace : null
+  if (VALID_WORKSPACES.has(workspace)) return workspace
+
+  // Demo owner accounts should land in the owner workspace immediately. Users
+  // can still switch to Renter and save that preference in account settings.
+  return String(user?.role || '').toUpperCase() === 'OWNER' ? 'OWNER' : null
 }
 
 export function saveWorkspacePreference(user, workspace) {

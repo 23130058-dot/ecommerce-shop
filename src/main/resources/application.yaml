@@ -1,8 +1,21 @@
 spring:
+  config:
+    import: optional:file:./.env[.properties]
   datasource:
     url: jdbc:postgresql://localhost:5432/ecommerce
     username: ecommerce
     password: ecommerce_dev
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
   jpa:
     hibernate:
       ddl-auto: validate
@@ -17,6 +30,8 @@ spring:
       max-request-size: 9MB
 
 app:
+  auth:
+    google-client-id: ${GOOGLE_CLIENT_ID:775372022014-ajji18u0r0gevqbrss0s09vbqdgj96q1.apps.googleusercontent.com}
   jwt:
     secret: ${JWT_SECRET:lensrent-local-development-secret-key-change-before-deployment}
   wallet:
@@ -29,7 +44,12 @@ app:
       create-order-endpoint: ${ZALOPAY_CREATE_ORDER_ENDPOINT:https://sandbox.zalopay.com.vn/v001/tpe/createorder}
       query-order-endpoint: ${ZALOPAY_QUERY_ORDER_ENDPOINT:https://sandbox.zalopay.com.vn/v001/tpe/getstatusbyapptransid}
       redirect-url: ${ZALOPAY_REDIRECT_URL:http://localhost:5173/wallet/top-up-result}
+      rental-redirect-url: ${ZALOPAY_RENTAL_REDIRECT_URL:http://localhost:5173/checkout/zalopay-result}
   sms:
-    infobip-api-key: 8450782df614d034b0bedf389937ebd1-dc956df7-9067-4462-a1ca-a00d1b3b0a84
-    infobip-base-url: eewzz2.api.infobip.com
-    infobip-sender: InfoSMS
+    infobip-api-key: ${INFOBIP_API_KEY:}
+    infobip-base-url: ${INFOBIP_BASE_URL:eewzz2.api.infobip.com}
+    infobip-sender: ${INFOBIP_SENDER:InfoSMS}
+  email:
+    from: ${MAIL_FROM:${MAIL_USERNAME:}}
+    frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+    outbox-poll-interval: ${EMAIL_OUTBOX_POLL_INTERVAL:30000}

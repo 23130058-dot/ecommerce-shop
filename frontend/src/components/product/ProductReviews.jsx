@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getAvatarSource } from '../../services/avatarUrl.js'
 import { createProductReview, getProductReviews, updateProductReview } from '../../services/productReviewApi.js'
 import { showToast } from '../../services/toast.js'
@@ -23,19 +23,23 @@ export default function ProductReviews({ productId, isSignedIn, onNeedSignIn, on
   const [comment, setComment] = useState('')
   const [editingReviewId, setEditingReviewId] = useState(null)
   const [page, setPage] = useState(0)
+  const loadSequence = useRef(0)
 
   const load = useCallback(async (nextPage = 0, signal) => {
+    const sequence = ++loadSequence.current
     setLoading(true)
     setError('')
     try {
       const result = await getProductReviews(productId, { page: nextPage, size: 5, signal })
-      setData(result)
-      setPage(result.page || 0)
-      if (Number(result.reviewCount) > 0) onRatingChange?.(Number(result.averageRating))
+      if (loadSequence.current === sequence) {
+        setData(result)
+        setPage(result.page || 0)
+        if (Number(result.reviewCount) > 0) onRatingChange?.(Number(result.averageRating))
+      }
     } catch (loadError) {
-      if (loadError.name !== 'AbortError') setError(loadError.message)
+      if (loadError.name !== 'AbortError' && loadSequence.current === sequence) setError(loadError.message)
     } finally {
-      if (!signal?.aborted) setLoading(false)
+      if (!signal?.aborted && loadSequence.current === sequence) setLoading(false)
     }
   }, [productId, onRatingChange])
 
@@ -54,13 +58,23 @@ export default function ProductReviews({ productId, isSignedIn, onNeedSignIn, on
     setSubmitting(true)
     setError('')
     try {
-      if (editingReviewId) await updateProductReview(productId, editingReviewId, { rating, comment: comment.trim() })
-      else await createProductReview(productId, { rating, comment: comment.trim() })
+      const updatedData = editingReviewId
+        ? await updateProductReview(productId, editingReviewId, { rating, comment: comment.trim() })
+        : null
+      if (!editingReviewId) await createProductReview(productId, { rating, comment: comment.trim() })
       setComment('')
       setRating(5)
       setEditingReviewId(null)
       showToast(editingReviewId ? 'Đã cập nhật đánh giá của bạn.' : 'Đánh giá của bạn đã được gửi.', 'success')
-      await load(0)
+      if (updatedData) {
+        loadSequence.current++
+        setData(updatedData)
+        setPage(updatedData.page || 0)
+        setLoading(false)
+        if (Number(updatedData.reviewCount) > 0) onRatingChange?.(Number(updatedData.averageRating))
+      } else {
+        await load(0)
+      }
     } catch (submitError) {
       setError(submitError.message)
       showToast(submitError.message, 'error')

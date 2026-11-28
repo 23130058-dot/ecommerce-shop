@@ -1,7 +1,7 @@
 import { API_BASE_URL, getStoredAuth } from './authApi.js'
 
-export async function getCatalogProducts({ search = '', category = '', sort = 'popular', limit = 24, signal } = {}) {
-  const params = new URLSearchParams({ search, sort, limit: String(limit) })
+export async function getCatalogProducts({ search = '', category = '', sort = 'popular', limit = 24, offset = 0, signal } = {}) {
+  const params = new URLSearchParams({ search, sort, limit: String(limit), offset: String(offset) })
   if (category) params.set('category', category)
   let response
 

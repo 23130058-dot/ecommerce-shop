@@ -35,3 +35,11 @@ build/
 # Node.js dependencies and build output
 **/node_modules/
 **/dist/
+
+# Local credentials and environment overrides
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example

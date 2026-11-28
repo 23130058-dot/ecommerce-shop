@@ -42,11 +42,11 @@ public class ProductReviewController {
     }
 
     @PutMapping("/{reviewId}")
-    public void updateReview(@PathVariable long productId,
-                             @PathVariable long reviewId,
-                             @AuthenticationPrincipal Jwt jwt,
-                             @Valid @RequestBody CreateReviewRequest request) {
-        reviewService.updateReview(userId(jwt), productId, reviewId, request);
+    public ReviewsResponse updateReview(@PathVariable long productId,
+                                        @PathVariable long reviewId,
+                                        @AuthenticationPrincipal Jwt jwt,
+                                        @Valid @RequestBody CreateReviewRequest request) {
+        return reviewService.updateReview(userId(jwt), productId, reviewId, request);
     }
 
     private Long userIdOrNull(Jwt jwt) {

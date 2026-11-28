@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import AppIcon from './AppIcon.jsx'
 
 function compareValues(left, right) {
   if (left == null && right == null) return 0
@@ -81,7 +82,7 @@ export default function DataTable({
       {searchable && <div className="flex flex-col gap-3 border-b border-gray-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <p className="text-xs text-gray-500">{activeTotal.toLocaleString('vi-VN')} dòng dữ liệu</p>
         <label className="flex h-9 w-full items-center gap-2 rounded-lg border border-gray-200 px-3 text-gray-400 focus-within:border-orange-400 sm:max-w-xs">
-          <span aria-hidden="true" className="text-sm">⌕</span>
+          <AppIcon className="size-4 shrink-0" name="search" />
           <input value={query} onChange={(event) => { setQuery(event.target.value); setLocalPage(0) }} placeholder={searchPlaceholder} aria-label={searchPlaceholder} className="min-w-0 flex-1 bg-transparent text-xs text-gray-700 outline-none placeholder:text-gray-400" />
         </label>
       </div>}
@@ -91,7 +92,7 @@ export default function DataTable({
           <thead><tr className="bg-gray-50/80 text-[10px] font-bold uppercase tracking-[0.06em] text-gray-500">
             {columns.map((column) => <th key={column.key} className={`whitespace-nowrap px-4 py-3 ${column.className || ''}`}>
               <button type="button" disabled={column.sortable === false} onClick={() => toggleSort(column)} className={`inline-flex items-center gap-1 text-left ${column.sortable === false ? 'cursor-default' : 'hover:text-gray-800'}`}>
-                {column.header}{column.sortable !== false && <span aria-hidden="true" className="text-[9px] text-gray-400">{sort.key === column.key ? (sort.direction === 'asc' ? '↑' : '↓') : '↕'}</span>}
+                {column.header}{column.sortable !== false && <AppIcon className="size-3 text-gray-400" name={sort.key === column.key ? (sort.direction === 'asc' ? 'arrowUp' : 'arrowDown') : 'sort'} />}
               </button>
             </th>)}
           </tr></thead>

@@ -8,6 +8,7 @@ import { getStoredAuth } from '../services/authApi.js'
 import { addToCart, addToCompare, addToWishlist } from '../services/shoppingApi.js'
 import { showToast } from '../services/toast.js'
 import ProductReviews from '../components/product/ProductReviews.jsx'
+import AppIcon from '../components/shared/AppIcon.jsx'
 
 const categoryRoutes = {
   camera: 'may-anh',
@@ -347,7 +348,7 @@ export default function ProductDetailPage() {
                   </div>
 
                   <div className="mt-5 rounded-lg border border-gray-200 p-4" id="rental">
-                    <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-800"><span aria-hidden="true">▣</span> Chọn thời gian thuê</p>
+                    <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-800"><AppIcon className="size-4 text-gray-500" name="calendar" /> Chọn thời gian thuê</p>
                     <div className="grid grid-cols-2 gap-3">
                       <label className="block">
                         <span className="mb-1 block text-xs font-medium text-gray-500">Ngày bắt đầu</span>
@@ -375,12 +376,12 @@ export default function ProductDetailPage() {
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-2">
-                    <button className="min-h-10 rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:border-orange-300 hover:text-[#ed4b0a] disabled:opacity-50" disabled={Boolean(shoppingBusy)} onClick={() => saveToList('wishlist')} type="button">♡ Thêm vào Wishlist</button>
-                    <button className="min-h-10 rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:border-orange-300 hover:text-[#ed4b0a] disabled:opacity-50" disabled={Boolean(shoppingBusy)} onClick={() => saveToList('compare')} type="button">⇄ So sánh</button>
+                    <button className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:border-orange-300 hover:text-[#ed4b0a] disabled:opacity-50" disabled={Boolean(shoppingBusy)} onClick={() => saveToList('wishlist')} type="button"><AppIcon className="size-4" name="heart" /> Thêm vào Wishlist</button>
+                    <button className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 transition hover:border-orange-300 hover:text-[#ed4b0a] disabled:opacity-50" disabled={Boolean(shoppingBusy)} onClick={() => saveToList('compare')} type="button"><AppIcon className="size-4" name="compare" /> So sánh</button>
                   </div>
                   {ownProduct ? <div className="mt-4 rounded-lg bg-orange-50 p-3 text-center text-sm font-semibold text-orange-800">Đây là sản phẩm của bạn. Hãy chuyển sang workspace Owner để quản lý thiết bị.</div> : product.availableQuantity > 0 ? (
                     <button className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#ff5500] px-4 py-3 text-base font-bold text-white transition hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff5500] disabled:opacity-60" disabled={shoppingBusy === 'cart' || availabilityLoading || Boolean(unavailableDays.length) || Boolean(availabilityError)} onClick={rentFromCart} type="button">
-                      <span aria-hidden="true">↗</span> {shoppingBusy === 'cart' ? 'ĐANG THÊM VÀO GIỎ…' : 'THUÊ NGAY'}
+                      <AppIcon className="size-4" name="arrowUpRight" /> {shoppingBusy === 'cart' ? 'ĐANG THÊM VÀO GIỎ…' : 'THUÊ NGAY'}
                     </button>
                   ) : (
                     <button className="mt-4 flex min-h-12 w-full cursor-not-allowed items-center justify-center rounded-lg bg-gray-300 px-4 py-3 text-base font-bold text-gray-600" disabled type="button">Hiện không có sẵn</button>
@@ -389,7 +390,7 @@ export default function ProductDetailPage() {
 
                   <div className="mt-4 grid grid-cols-2 gap-3 border-t border-gray-100 pt-4 text-sm">
                     <div className="flex items-start gap-2"><span className="text-emerald-600">✓</span><div><p className="font-semibold text-gray-800">Thiết bị có sẵn</p><p className="mt-0.5 text-xs text-gray-500">{product.availableQuantity} sản phẩm</p></div></div>
-                    <div className="flex items-start gap-2"><span className="text-blue-600">◉</span><div><p className="font-semibold text-gray-800">Thông tin minh bạch</p><p className="mt-0.5 text-xs text-gray-500">Giá lấy từ LensRent</p></div></div>
+                    <div className="flex items-start gap-2"><AppIcon className="mt-0.5 size-4 shrink-0 text-blue-600" name="info" /><div><p className="font-semibold text-gray-800">Thông tin minh bạch</p><p className="mt-0.5 text-xs text-gray-500">Giá lấy từ LensRent</p></div></div>
                   </div>
                   <a className="mt-4 flex min-h-10 items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:border-orange-300 hover:text-[#ed4b0a]" href="#reviews">XEM ĐÁNH GIÁ SẢN PHẨM</a>
                 </section>
@@ -399,7 +400,7 @@ export default function ProductDetailPage() {
                   <h2 className="mt-3 text-lg font-bold text-gray-900">{product.ownerName || 'Chủ thiết bị LensRent'}</h2>
                   <p className="mt-1 text-sm text-gray-600">Chủ thiết bị trên LensRent</p>
                   {product.ownerId && <Link className="mt-3 inline-flex text-sm font-bold text-[#ff5500] hover:underline" to={`/stores/${product.ownerId}`}>{product.storeName || 'Xem gian hàng'} →</Link>}
-                  {!ownProduct && product.ownerId && <button className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#ff5500] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-orange-600" onClick={messageOwner} type="button"><span aria-hidden="true">▤</span> Nhắn tin với Owner</button>}
+                  {!ownProduct && product.ownerId && <button className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#ff5500] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-orange-600" onClick={messageOwner} type="button"><AppIcon className="size-4" name="chat" /> Nhắn tin với Owner</button>}
                   {isSignedIn ? (
                     <>
                       <p className="mt-2 text-sm leading-6 text-gray-600">Bạn đã đăng nhập. Chọn thời gian thuê và thêm thiết bị vào giỏ để tiếp tục đặt thuê.</p>

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { categories } from '../../data/products'
 import { createOwnerProduct } from '../../services/ownerApi.js'
 import { getAccountVerification } from '../../services/accountApi.js'
+import AppIcon from '../shared/AppIcon.jsx'
 
 function readImage(file) {
     return new Promise((resolve, reject) => {
@@ -332,8 +333,8 @@ export default function EquipmentAdd() {
                                 ) : (
 
                                     <>
-                                        <div className="mb-3 text-4xl">
-                                            📷
+                                        <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-orange-50 text-[#ff5500]">
+                                            <AppIcon className="size-6" name="camera" />
                                         </div>
 
                                         <p className="text-sm font-medium text-gray-700">

@@ -4,16 +4,17 @@ import { resolveProductImage } from '../components/home/productImageMap.js'
 import Header from '../components/layout/Header.jsx'
 import DataTable from '../components/shared/DataTable.jsx'
 import WalletPanel from '../components/wallet/WalletPanel.jsx'
+import AppIcon from '../components/shared/AppIcon.jsx'
 import { getStoredAuth } from '../services/authApi.js'
 import { addToCart, clearWishlist, getCurrentRentalItems, getRenterDashboard, getRenterNotifications, getWishlist, markRenterNotificationsRead, removeFromWishlist } from '../services/shoppingApi.js'
 import { showToast } from '../services/toast.js'
 
 const navigation = [
-  { to: '/renter', label: 'Tổng quan', icon: '▦' },
-  { to: '/renter/orders', label: 'Đơn thuê của tôi', icon: '▤' },
-  { to: '/renter/wishlist', label: 'Danh sách yêu thích', icon: '♡' },
-  { to: '/renter/wallet', label: 'Quản lý ví & rút tiền', icon: '₫' },
-  { to: '/renter/notifications', label: 'Thông báo', icon: '♧' },
+  { to: '/renter', label: 'Tổng quan', icon: 'grid' },
+  { to: '/renter/orders', label: 'Đơn thuê của tôi', icon: 'orders' },
+  { to: '/renter/wishlist', label: 'Danh sách yêu thích', icon: 'heart' },
+  { to: '/renter/wallet', label: 'Quản lý ví & rút tiền', icon: 'wallet' },
+  { to: '/renter/notifications', label: 'Thông báo', icon: 'bell' },
 ]
 
 const statusLabels = {
@@ -61,7 +62,7 @@ function Metric({ icon, label, value, note, tone = 'orange' }) {
           <p className="text-sm font-medium text-gray-500">{label}</p>
           <p className="mt-2 text-2xl font-extrabold tracking-tight text-gray-900">{value}</p>
         </div>
-        <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl text-lg ${tones[tone]}`} aria-hidden="true">{icon}</span>
+        <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`} aria-hidden="true"><AppIcon className="size-5" name={icon} /></span>
       </div>
       <p className="mt-3 text-xs text-gray-400">{note}</p>
     </article>
@@ -80,7 +81,7 @@ function RentalRow({ rental }) {
   return (
     <article className="flex min-w-0 items-center gap-3 rounded-xl border border-gray-100 bg-white p-3 sm:gap-4">
       <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-50 p-1.5 sm:size-16">
-        {rental.firstImageKey ? <img className="max-h-full max-w-full object-contain" src={resolveProductImage(rental.firstImageKey)} alt="" /> : <span aria-hidden="true">📷</span>}
+        {rental.firstImageKey ? <img className="max-h-full max-w-full object-contain" src={resolveProductImage(rental.firstImageKey)} alt="" /> : <AppIcon className="size-6 text-gray-400" name="camera" />}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -166,7 +167,7 @@ function RenterWishlistPanel() {
   return <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-5"><div><h2 className="font-bold">Thiết bị yêu thích <span className="ml-1 rounded-full bg-orange-50 px-2 py-0.5 text-xs text-orange-700">{items.length}</span></h2><p className="mt-1 text-xs text-gray-500">Danh sách này đồng bộ với mục Yêu thích trên header.</p></div><button className="text-xs font-semibold text-gray-500 hover:text-rose-600 disabled:opacity-40" disabled={!items.length || Boolean(busyId)} onClick={clear} type="button">Xóa tất cả</button></div>
     {error && <p role="alert" className="m-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-    {loading ? <p className="p-10 text-center text-sm text-gray-500">Đang tải danh sách yêu thích…</p> : items.length ? <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">{items.map((item) => <article className="overflow-hidden rounded-xl border border-gray-100 bg-white" key={item.productId}><Link className="flex h-40 items-center justify-center bg-gray-50 p-4" to={`/products/${item.productId}`}><img alt={item.name} className="max-h-full max-w-full object-contain" src={resolveProductImage(item.imageKey)} /></Link><div className="p-3"><p className="text-[11px] font-semibold uppercase text-gray-400">{item.categoryName || item.type}</p><Link className="mt-1 line-clamp-2 min-h-10 text-sm font-bold text-gray-800 hover:text-[#ff5500]" to={`/products/${item.productId}`}>{item.name}</Link><p className="mt-2 text-sm font-extrabold text-[#ed4b0a]">{money(item.price)} <span className="font-normal text-gray-400">/ ngày</span></p><div className="mt-3 grid grid-cols-2 gap-2"><button className="rounded-lg border border-gray-200 px-2 py-2 text-xs font-semibold text-gray-600 hover:text-rose-600 disabled:opacity-50" disabled={Boolean(busyId)} onClick={() => remove(item.productId)} type="button">Bỏ yêu thích</button><button className="rounded-lg bg-[#ff5500] px-2 py-2 text-xs font-bold text-white disabled:bg-gray-300" disabled={Boolean(busyId) || Number(item.availableQuantity) < 1} onClick={() => rent(item)} type="button">Thuê ngay</button></div></div></article>)}</div> : <div className="flex min-h-64 flex-col items-center justify-center px-5 text-center"><span className="flex size-11 items-center justify-center rounded-full bg-orange-50 text-xl text-[#ff5500]">♡</span><h3 className="mt-3 text-sm font-bold text-gray-900">Chưa có thiết bị yêu thích</h3><p className="mt-1 text-sm text-gray-500">Lưu thiết bị từ trang danh mục hoặc trang chi tiết để xem lại tại đây.</p><Link className="mt-4 rounded-lg bg-[#ff5500] px-4 py-2.5 text-sm font-bold text-white" to="/categories">Khám phá thiết bị</Link></div>}
+    {loading ? <p className="p-10 text-center text-sm text-gray-500">Đang tải danh sách yêu thích…</p> : items.length ? <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">{items.map((item) => <article className="overflow-hidden rounded-xl border border-gray-100 bg-white" key={item.productId}><Link className="flex h-40 items-center justify-center bg-gray-50 p-4" to={`/products/${item.productId}`}><img alt={item.name} className="max-h-full max-w-full object-contain" src={resolveProductImage(item.imageKey)} /></Link><div className="p-3"><p className="text-[11px] font-semibold uppercase text-gray-400">{item.categoryName || item.type}</p><Link className="mt-1 line-clamp-2 min-h-10 text-sm font-bold text-gray-800 hover:text-[#ff5500]" to={`/products/${item.productId}`}>{item.name}</Link><p className="mt-2 text-sm font-extrabold text-[#ed4b0a]">{money(item.price)} <span className="font-normal text-gray-400">/ ngày</span></p><div className="mt-3 grid grid-cols-2 gap-2"><button className="rounded-lg border border-gray-200 px-2 py-2 text-xs font-semibold text-gray-600 hover:text-rose-600 disabled:opacity-50" disabled={Boolean(busyId)} onClick={() => remove(item.productId)} type="button">Bỏ yêu thích</button><button className="rounded-lg bg-[#ff5500] px-2 py-2 text-xs font-bold text-white disabled:bg-gray-300" disabled={Boolean(busyId) || Number(item.availableQuantity) < 1} onClick={() => rent(item)} type="button">Thuê ngay</button></div></div></article>)}</div> : <div className="flex min-h-64 flex-col items-center justify-center px-5 text-center"><span className="flex size-11 items-center justify-center rounded-full bg-orange-50 text-[#ff5500]"><AppIcon className="size-5" name="heart" /></span><h3 className="mt-3 text-sm font-bold text-gray-900">Chưa có thiết bị yêu thích</h3><p className="mt-1 text-sm text-gray-500">Lưu thiết bị từ trang danh mục hoặc trang chi tiết để xem lại tại đây.</p><Link className="mt-4 rounded-lg bg-[#ff5500] px-4 py-2.5 text-sm font-bold text-white" to="/categories">Khám phá thiết bị</Link></div>}
   </section>
 }
 
@@ -217,13 +218,13 @@ export default function RenterPage() {
               <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">Workspace</p>
               {navigation.map((item) => (
                 <NavLink className={({ isActive }) => `flex min-h-9 items-center gap-3 rounded-lg px-3 text-[12px] transition ${isActive ? 'bg-orange-50 font-semibold text-[#e94b0a]' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'}`} end={item.to === '/renter'} key={item.to} to={item.to}>
-                  <span className="w-5 text-center text-base" aria-hidden="true">{item.icon}</span>{item.label}
+                  <AppIcon className="size-4 shrink-0" name={item.icon} />{item.label}
                 </NavLink>
               ))}
             </nav>
           </aside>
           <nav aria-label="Workspace renter" className="flex gap-2 overflow-x-auto border-b border-gray-200 bg-white px-4 py-3 lg:hidden">
-            {navigation.map((item) => <NavLink className={({ isActive }) => `inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-[11px] font-medium ${isActive ? 'border-orange-200 bg-orange-50 text-[#e94b0a]' : 'border-gray-200 bg-white text-gray-600'}`} end={item.to === '/renter'} key={item.to} to={item.to}><span aria-hidden="true">{item.icon}</span>{item.label}</NavLink>)}
+            {navigation.map((item) => <NavLink className={({ isActive }) => `inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-[11px] font-medium ${isActive ? 'border-orange-200 bg-orange-50 text-[#e94b0a]' : 'border-gray-200 bg-white text-gray-600'}`} end={item.to === '/renter'} key={item.to} to={item.to}><AppIcon className="size-3.5" name={item.icon} />{item.label}</NavLink>)}
           </nav>
           <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8">
           <section className="min-w-0">
@@ -243,10 +244,10 @@ export default function RenterPage() {
                   rentals.length ? <div className="space-y-3">{rentals.map((rental) => <RentalRow key={rental.rentalId} rental={rental} />)}</div> : <EmptyOrders />
                 ) : <>
                 <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  <Metric icon="▣" label="Thiết bị đang thuê" value={dashboard?.rentingDevices || 0} note="Đơn đã được xác nhận" />
-                  <Metric icon="◷" label="Sắp tới hạn trả" value={dashboard?.pendingReturns || 0} note="Theo dõi để trả đúng lịch" tone="purple" />
-                  <Metric icon="◇" label="Tổng tiền cọc" value={money(dashboard?.totalDeposit)} note="Cọc đang giữ ở các đơn mở" tone="blue" />
-                  <Metric icon="✦" label="Điểm tín nhiệm" value={dashboard?.trustScore ?? 980} note="Hạng bạc · lịch sử thuê tốt" tone="green" />
+                  <Metric icon="camera" label="Thiết bị đang thuê" value={dashboard?.rentingDevices || 0} note="Đơn đã được xác nhận" />
+                  <Metric icon="calendar" label="Sắp tới hạn trả" value={dashboard?.pendingReturns || 0} note="Theo dõi để trả đúng lịch" tone="purple" />
+                  <Metric icon="wallet" label="Tổng tiền cọc" value={money(dashboard?.totalDeposit)} note="Cọc đang giữ ở các đơn mở" tone="blue" />
+                  <Metric icon="star" label="Điểm uy tín" value={dashboard?.trustScore ?? 700} note="Tính từ đơn hoàn tất và đánh giá owner" tone="green" />
                 </div>
 
                 <section className="mb-4 rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
@@ -280,7 +281,7 @@ export default function RenterPage() {
 
                     <div className="space-y-4">
                       <section className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
-                        <div className="flex items-center justify-between"><h2 className="text-base font-bold">Trạng thái hoàn cọc</h2><span className="text-gray-400" aria-hidden="true">ⓘ</span></div>
+                        <div className="flex items-center justify-between"><h2 className="text-base font-bold">Trạng thái hoàn cọc</h2><AppIcon className="size-4 text-gray-400" name="info" /></div>
                         <p className="mt-1 text-xs text-gray-500">Theo dõi tiền cọc trong các đơn thuê của bạn.</p>
                         <div className="mt-5 space-y-4">
                           {recent.filter((rental) => Number(rental.depositAmount) > 0).slice(0, 2).map((rental, index) => <div key={rental.rentalId}>

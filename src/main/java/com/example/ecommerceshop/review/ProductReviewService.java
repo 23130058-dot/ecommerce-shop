@@ -60,9 +60,10 @@ public class ProductReviewService {
                 FROM product_reviews pr
                 JOIN users u ON u.id = pr.user_id
                 WHERE pr.product_id = ? AND pr.moderation_status = 'VISIBLE'
-                ORDER BY pr.created_at DESC, pr.id DESC
+                ORDER BY CASE WHEN pr.user_id = COALESCE(?, -1) THEN 0 ELSE 1 END,
+                         pr.created_at DESC, pr.id DESC
                 LIMIT ? OFFSET ?
-                """, this::mapReview, productId, size, offset);
+                """, this::mapReview, productId, userId, size, offset);
 
         ReviewResponse myReview = userId == null ? null : jdbc.query("""
                 SELECT pr.id, COALESCE(NULLIF(u.full_name, ''), 'Người dùng LensRent') AS reviewer_name,
@@ -90,10 +91,12 @@ public class ProductReviewService {
 
         SentimentClassifier.Prediction prediction = sentimentClassifier.predict(request.comment());
         int inserted = jdbc.update("""
-                INSERT INTO product_reviews (product_id, user_id, rating, comment, sentiment, sentiment_confidence, sentiment_source)
-                VALUES (?, ?, ?, ?, ?, ?, 'MODEL')
+                INSERT INTO product_reviews (product_id, user_id, rating, comment, sentiment, sentiment_confidence,
+                                             model_sentiment, model_confidence, sentiment_source)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'MODEL')
                 ON CONFLICT (product_id, user_id) DO NOTHING
-                """, productId, userId, request.rating(), request.comment().trim(), prediction.label(), prediction.confidence());
+                """, productId, userId, request.rating(), request.comment().trim(), prediction.label(), prediction.confidence(),
+                prediction.label(), prediction.confidence());
         if (inserted == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Bạn đã đánh giá thiết bị này rồi.");
         }
@@ -107,7 +110,7 @@ public class ProductReviewService {
     }
 
     @Transactional
-    public void updateReview(long userId, long productId, long reviewId, CreateReviewRequest request) {
+    public ReviewsResponse updateReview(long userId, long productId, long reviewId, CreateReviewRequest request) {
         requireActiveProduct(productId);
         if (!isCompletedRenter(userId, productId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
@@ -121,15 +124,18 @@ public class ProductReviewService {
         jdbc.update("""
                 UPDATE product_reviews
                 SET rating = ?, comment = ?, sentiment = ?, sentiment_confidence = ?,
+                    model_sentiment = ?, model_confidence = ?,
                     sentiment_source = 'MODEL', updated_at = CURRENT_TIMESTAMP
                 WHERE id = ? AND product_id = ? AND user_id = ? AND is_sample = FALSE
-                """, request.rating(), request.comment().trim(), prediction.label(), prediction.confidence(), reviewId, productId, userId);
+                """, request.rating(), request.comment().trim(), prediction.label(), prediction.confidence(),
+                prediction.label(), prediction.confidence(), reviewId, productId, userId);
         jdbc.update("""
                 UPDATE products p
                 SET rating = (SELECT ROUND(AVG(pr.rating)::numeric, 1)
                               FROM product_reviews pr WHERE pr.product_id = p.id AND pr.moderation_status = 'VISIBLE')
                 WHERE p.id = ?
                 """, productId);
+        return getReviews(productId, userId, 0, 5);
     }
 
     private void requireActiveProduct(long productId) {

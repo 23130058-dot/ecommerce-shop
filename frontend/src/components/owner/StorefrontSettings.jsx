@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { API_BASE_URL } from '../../services/authApi.js'
 import { getOwnerStorefront, saveOwnerStorefront, uploadOwnerStorefrontImage } from '../../services/ownerApi.js'
 import { showToast } from '../../services/toast.js'
+import AppIcon from '../shared/AppIcon.jsx'
 
 const emptyProfile = {
   storeName: '', description: '', city: '', address: '', contactPhone: '', contactEmail: '',
@@ -123,7 +124,7 @@ export default function StorefrontSettings() {
 function ImageUpload({ label, description, kind, value, busy, onUpload, onRemove }) {
   return <div className="rounded-lg border border-gray-200 bg-white p-3">
     <div className="flex items-center gap-3">
-      {value ? <img alt={label} className={`shrink-0 rounded-lg border border-gray-100 bg-gray-50 object-cover ${kind === 'logo' ? 'size-14' : 'h-14 w-24'}`} src={mediaUrl(value)} /> : <span className={`flex shrink-0 items-center justify-center rounded-lg bg-orange-50 text-xl text-[#ff5500] ${kind === 'logo' ? 'size-14' : 'h-14 w-24'}`}>{kind === 'logo' ? '◉' : '▧'}</span>}
+      {value ? <img alt={label} className={`shrink-0 rounded-lg border border-gray-100 bg-gray-50 object-cover ${kind === 'logo' ? 'size-14' : 'h-14 w-24'}`} src={mediaUrl(value)} /> : <span className={`flex shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[#ff5500] ${kind === 'logo' ? 'size-14' : 'h-14 w-24'}`}><AppIcon className="size-5" name={kind === 'logo' ? 'store' : 'image'} /></span>}
       <div className="min-w-0 flex-1"><p className="text-sm font-bold text-gray-800">{label}</p><p className="mt-0.5 text-xs leading-5 text-gray-500">{description} JPG/PNG, tối đa 8 MB.</p></div>
     </div>
     <div className="mt-3 flex flex-wrap gap-2">

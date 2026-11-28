@@ -7,6 +7,7 @@ import { getStoredAuth } from '../services/authApi.js'
 import { getAccountVerification, getAccountWallet } from '../services/accountApi.js'
 import { checkoutCart, getCart, updateCartItem } from '../services/shoppingApi.js'
 import { showToast } from '../services/toast.js'
+import AppIcon from '../components/shared/AppIcon.jsx'
 
 const DRAFT_KEY = 'lensrent.checkout-draft'
 const DELIVERY_FEE = 50000
@@ -78,7 +79,7 @@ function Summary({ cart, deliveryMethod, onContinue, busy, onSubmitPayment, isPa
     <div className="mt-4 flex items-end justify-between border-t border-gray-100 pt-4"><span className="text-sm font-bold">Tổng thanh toán</span><span className="text-xl font-extrabold text-[#ff5500]">{money(total)}</span></div>
     <p className="mt-1 text-right text-xs text-gray-400">Đã bao gồm tiền cọc {money(cart.depositTotal)}</p>
     {!canRent ? <Link className="mt-4 flex min-h-11 w-full items-center justify-center rounded-lg bg-amber-700 px-4 py-3 text-center text-sm font-bold text-white transition hover:bg-amber-800" to="/account/settings/verification">{verificationLoading ? 'Đang kiểm tra CCCD…' : 'Xác minh CCCD để tiếp tục'}</Link> : isPayment ? <>
-      <button className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#ff5500] px-4 py-3 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-gray-300" disabled={busy || !canPay} onClick={onSubmitPayment} type="button">{busy ? 'Đang ghi nhận thanh toán…' : paymentMethod === 'WALLET' && !canPay ? 'Kiểm tra số dư ví' : paymentMethod === 'WALLET' ? 'Thanh toán bằng ví →' : 'Đồng ý thanh toán mô phỏng →'}</button>
+      <button className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#ff5500] px-4 py-3 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-gray-300" disabled={busy || !canPay} onClick={onSubmitPayment} type="button">{busy ? 'Đang tạo giao dịch…' : paymentMethod === 'WALLET' && !canPay ? 'Kiểm tra số dư ví' : paymentMethod === 'WALLET' ? 'Thanh toán bằng ví →' : 'Thanh toán qua ZaloPay →'}</button>
     </> : <button className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#ff5500] px-4 py-3 text-sm font-bold text-white transition hover:bg-orange-600 disabled:bg-gray-300" disabled={busy} onClick={onContinue} type="button">Tiếp tục thanh toán →</button>}
     <Link className="mt-3 block text-center text-xs font-medium text-gray-500 hover:text-[#ff5500]" to="/cart">Quay lại giỏ hàng</Link>
   </aside>
@@ -98,11 +99,15 @@ export default function CheckoutPage() {
   const [error, setError] = useState('')
   const [walletOverview, setWalletOverview] = useState(null)
   const [walletError, setWalletError] = useState('')
-  const [draft, setDraft] = useState(() => ({
-    startDate: localDate(1), endDate: localDate(4), deliveryMethod: 'HOME', deliveryAddress: '', district: '', city: '',
-    contactName: auth?.user?.fullName || '', contactPhone: auth?.user?.phone || '', contactEmail: auth?.user?.email || '', paymentMethod: 'MANUAL',
-    ...readDraft(),
-  }))
+  const [draft, setDraft] = useState(() => {
+    const saved = readDraft()
+    return {
+      startDate: localDate(1), endDate: localDate(4), deliveryMethod: 'HOME', deliveryAddress: '', district: '', city: '',
+      contactName: auth?.user?.fullName || '', contactPhone: auth?.user?.phone || '', contactEmail: auth?.user?.email || '',
+      ...saved,
+      paymentMethod: ['WALLET', 'ZALOPAY'].includes(saved.paymentMethod) ? saved.paymentMethod : 'ZALOPAY',
+    }
+  })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -202,6 +207,10 @@ export default function CheckoutPage() {
         contactEmail: draft.contactEmail.trim(),
         paymentMethod: draft.paymentMethod,
       })
+      if (draft.paymentMethod === 'ZALOPAY' && result.paymentUrl) {
+        window.location.assign(result.paymentUrl)
+        return
+      }
       navigate(`/checkout/complete/${result.rentalId}`, { state: { created: true } })
     } catch (actionError) {
       showToast(actionError.message, 'error')
@@ -221,8 +230,8 @@ export default function CheckoutPage() {
             <Link className="mb-3 inline-flex text-sm text-gray-500 hover:text-[#ff5500]" to="/checkout">← Quay lại thông tin thuê</Link>
             <Panel title="Phương thức thanh toán">
               <div className="space-y-3">
-                <button aria-pressed={draft.paymentMethod === 'MANUAL'} className={`w-full rounded-xl border p-4 text-left transition ${draft.paymentMethod === 'MANUAL' ? 'border-[#ff5500] bg-orange-50/50 ring-2 ring-orange-100' : 'border-gray-200 hover:border-gray-300'}`} onClick={() => selectPaymentMethod('MANUAL')} type="button"><span className="flex items-center justify-between gap-3"><span><b className="block text-sm text-gray-900">Thanh toán mô phỏng</b><span className="mt-1 block text-xs leading-5 text-gray-500">Ghi nhận thành công để trình diễn luồng đặt thuê; không trừ số dư.</span></span><span className={`size-4 shrink-0 rounded-full border ${draft.paymentMethod === 'MANUAL' ? 'border-[5px] border-orange-500' : 'border-gray-300'}`} /></span></button>
                 <button aria-pressed={draft.paymentMethod === 'WALLET'} className={`w-full rounded-xl border p-4 text-left transition ${draft.paymentMethod === 'WALLET' ? 'border-[#ff5500] bg-orange-50/50 ring-2 ring-orange-100' : 'border-gray-200 hover:border-gray-300'}`} onClick={() => selectPaymentMethod('WALLET')} type="button"><span className="flex items-center justify-between gap-3"><span><b className="block text-sm text-gray-900">Ví LensRent</b><span className="mt-1 block text-xs leading-5 text-gray-500">Số dư khả dụng: {walletOverview ? money(walletOverview.availableBalance) : 'Đang tải…'}</span></span><span className={`size-4 shrink-0 rounded-full border ${draft.paymentMethod === 'WALLET' ? 'border-[5px] border-orange-500' : 'border-gray-300'}`} /></span></button>
+                <button aria-pressed={draft.paymentMethod === 'ZALOPAY'} className={`w-full rounded-xl border p-4 text-left transition ${draft.paymentMethod === 'ZALOPAY' ? 'border-[#0068ff] bg-blue-50/50 ring-2 ring-blue-100' : 'border-gray-200 hover:border-gray-300'}`} onClick={() => selectPaymentMethod('ZALOPAY')} type="button"><span className="flex items-center justify-between gap-3"><span><b className="block text-sm text-gray-900">ZaloPay Sandbox</b><span className="mt-1 block text-xs leading-5 text-gray-500">Thanh toán trực tiếp đơn thuê. Sau khi ZaloPay xác nhận, đơn mới được chuyển tới owner.</span></span><span className={`size-4 shrink-0 rounded-full border ${draft.paymentMethod === 'ZALOPAY' ? 'border-[5px] border-blue-600' : 'border-gray-300'}`} /></span></button>
               </div>
               {walletError && <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{walletError}</p>}
               {draft.paymentMethod === 'WALLET' && walletOverview && Number(walletOverview.availableBalance) < walletRequiredAmount && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800">Số dư ví chưa đủ cho cả phí vận chuyển. <Link className="font-bold underline" to="/account/settings/payments">Nạp qua ZaloPay Sandbox trong Cài đặt tài khoản</Link>, rồi quay lại thanh toán.</p>}
@@ -244,8 +253,8 @@ export default function CheckoutPage() {
 
             <Panel title="Phương thức nhận hàng">
               <div className="grid gap-3 sm:grid-cols-2">
-                <button aria-pressed={draft.deliveryMethod === 'HOME'} className={`rounded-lg border p-4 text-left transition ${draft.deliveryMethod === 'HOME' ? 'border-[#ff5500] bg-orange-50/40' : 'border-gray-200 hover:border-gray-300'}`} onClick={() => updateDraft('deliveryMethod', 'HOME')} type="button"><span className="block text-sm font-bold">♧ &nbsp;Giao hàng tận nơi</span><span className="mt-1 block text-xs leading-5 text-gray-500">Giao hàng nhanh trong 2–4 giờ tại TP. Hồ Chí Minh.</span><span className="mt-2 block text-xs font-bold text-[#ed4b0a]">{money(DELIVERY_FEE)}</span></button>
-                <button aria-pressed={draft.deliveryMethod === 'STORE'} className={`rounded-lg border p-4 text-left transition ${draft.deliveryMethod === 'STORE' ? 'border-[#ff5500] bg-orange-50/40' : 'border-gray-200 hover:border-gray-300'}`} onClick={() => updateDraft('deliveryMethod', 'STORE')} type="button"><span className="block text-sm font-bold">⌂ &nbsp;Nhận tại cửa hàng</span><span className="mt-1 block text-xs leading-5 text-gray-500">Nhận thiết bị tại cửa hàng LensRent, Quận 1.</span><span className="mt-2 block text-xs font-bold text-emerald-600">Miễn phí</span></button>
+                <button aria-pressed={draft.deliveryMethod === 'HOME'} className={`rounded-lg border p-4 text-left transition ${draft.deliveryMethod === 'HOME' ? 'border-[#ff5500] bg-orange-50/40' : 'border-gray-200 hover:border-gray-300'}`} onClick={() => updateDraft('deliveryMethod', 'HOME')} type="button"><span className="flex items-center gap-2 text-sm font-bold"><AppIcon className="size-4 text-gray-500" name="truck" /> Giao hàng tận nơi</span><span className="mt-1 block text-xs leading-5 text-gray-500">Giao hàng nhanh trong 2–4 giờ tại TP. Hồ Chí Minh.</span><span className="mt-2 block text-xs font-bold text-[#ed4b0a]">{money(DELIVERY_FEE)}</span></button>
+                <button aria-pressed={draft.deliveryMethod === 'STORE'} className={`rounded-lg border p-4 text-left transition ${draft.deliveryMethod === 'STORE' ? 'border-[#ff5500] bg-orange-50/40' : 'border-gray-200 hover:border-gray-300'}`} onClick={() => updateDraft('deliveryMethod', 'STORE')} type="button"><span className="flex items-center gap-2 text-sm font-bold"><AppIcon className="size-4 text-gray-500" name="store" /> Nhận tại cửa hàng</span><span className="mt-1 block text-xs leading-5 text-gray-500">Nhận thiết bị tại cửa hàng LensRent, Quận 1.</span><span className="mt-2 block text-xs font-bold text-emerald-600">Miễn phí</span></button>
               </div>
               {draft.deliveryMethod === 'HOME' && <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <Field className="sm:col-span-2" label="Địa chỉ giao hàng" onChange={(event) => updateDraft('deliveryAddress', event.target.value)} placeholder="Số nhà, tên đường, phường/xã..." required value={draft.deliveryAddress} />
@@ -263,9 +272,9 @@ export default function CheckoutPage() {
               <p className="mt-4 rounded-lg border border-orange-100 bg-[#fff6ee] px-3 py-3 text-xs leading-5 text-orange-900"><b className="text-[#ed4b0a]">Xác minh đơn hàng</b><br />Thông tin liên hệ được dùng để xác nhận lịch thuê và thông báo tình trạng thiết bị.</p>
             </Panel>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-gray-200 bg-white p-4"><p className="text-sm font-bold">↻ &nbsp;Chính sách cọc</p><p className="mt-1 text-xs leading-5 text-gray-500">Tiền đặt cọc sẽ được hoàn lại sau khi thiết bị được trả và kiểm tra.</p></div>
-              <div className="rounded-xl border border-gray-200 bg-white p-4"><p className="text-sm font-bold">▣ &nbsp;Thay đổi lịch thuê</p><p className="mt-1 text-xs leading-5 text-gray-500">Liên hệ hỗ trợ để điều chỉnh lịch thuê trước thời điểm nhận máy.</p></div>
-              <div className="rounded-xl border border-gray-200 bg-white p-4"><p className="text-sm font-bold">♧ &nbsp;Hỗ trợ kỹ thuật</p><p className="mt-1 text-xs leading-5 text-gray-500">Đội ngũ LensRent hỗ trợ trong suốt thời gian thuê thiết bị.</p></div>
+              <div className="rounded-xl border border-gray-200 bg-white p-4"><p className="flex items-center gap-2 text-sm font-bold"><AppIcon className="size-4 text-gray-500" name="shield" /> Chính sách cọc</p><p className="mt-1 text-xs leading-5 text-gray-500">Tiền đặt cọc sẽ được hoàn lại sau khi thiết bị được trả và kiểm tra.</p></div>
+              <div className="rounded-xl border border-gray-200 bg-white p-4"><p className="flex items-center gap-2 text-sm font-bold"><AppIcon className="size-4 text-gray-500" name="calendar" /> Thay đổi lịch thuê</p><p className="mt-1 text-xs leading-5 text-gray-500">Liên hệ hỗ trợ để điều chỉnh lịch thuê trước thời điểm nhận máy.</p></div>
+              <div className="rounded-xl border border-gray-200 bg-white p-4"><p className="flex items-center gap-2 text-sm font-bold"><AppIcon className="size-4 text-gray-500" name="chat" /> Hỗ trợ kỹ thuật</p><p className="mt-1 text-xs leading-5 text-gray-500">Đội ngũ LensRent hỗ trợ trong suốt thời gian thuê thiết bị.</p></div>
             </div>
             <button className="min-h-11 w-full rounded-lg bg-[#ff5500] px-4 py-3 text-sm font-bold text-white transition hover:bg-orange-600 lg:hidden" disabled={busy} type="submit">{busy ? 'Đang lưu thông tin…' : 'Tiếp tục thanh toán →'}</button>
           </form>

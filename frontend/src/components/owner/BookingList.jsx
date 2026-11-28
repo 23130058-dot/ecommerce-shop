@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import OwnerIcon from './OwnerIcon'
 import ConfirmDialog from '../layout/ConfirmDialog.jsx'
+import AppIcon from '../shared/AppIcon.jsx'
 import { showToast } from '../../services/toast.js'
 import DataTable from '../shared/DataTable.jsx'
 import { cancelOwnerBooking, confirmOwnerBooking, confirmOwnerBookingReturn, confirmOwnerCancellationReturn, getOwnerBookings, handoverOwnerBooking } from '../../services/ownerApi.js'
@@ -134,7 +134,7 @@ export default function BookingList() {
         { key: 'rentalAmount', header: 'Tổng tiền thuê', className: 'whitespace-nowrap', render: (booking) => <span className="font-semibold">{formatMoney(Number(booking.rentalAmount || 0) + Number(booking.depositAmount || 0))}</span> },
         { key: 'status', header: 'Trạng thái', className: 'min-w-[135px]', render: (booking) => <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusClass(booking.status)}`}>{booking.status === 'CANCEL_REQUESTED' ? 'Chờ xử lý hủy' : statusLabels[booking.status] || booking.status}</span> },
         { key: 'paymentStatus', header: 'Thanh toán', render: (booking) => <span className={booking.paymentStatus === 'PAID' ? 'font-semibold text-emerald-600' : 'text-gray-500'}>{booking.paymentStatus === 'PAID' ? 'Đã thanh toán' : 'Chưa thanh toán'}</span> },
-        { key: 'actions', header: 'Thao tác', searchable: false, sortable: false, className: 'min-w-[130px]', render: (booking) => <button type="button" onClick={() => setDetailBooking(booking)} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#e94b0a]"><OwnerIcon name="booking" size={13} /> Chi tiết</button> },
+        { key: 'actions', header: 'Thao tác', searchable: false, sortable: false, className: 'min-w-[130px]', render: (booking) => <button type="button" onClick={() => setDetailBooking(booking)} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 shadow-sm transition hover:border-orange-200 hover:bg-orange-50 hover:text-[#e94b0a]"><AppIcon className="size-3.5" name="orders" /> Chi tiết</button> },
     ]
 
     return <div className="px-6 py-7 lg:px-8">
@@ -145,7 +145,7 @@ export default function BookingList() {
                     <h1 className="text-[26px] font-bold text-[#172033]">Đơn khách đặt</h1>
                     <p className="mt-1 text-sm text-gray-500">Xác nhận đơn khi đồng ý cho thuê, sau đó chọn “Xác nhận bàn giao” khi đã giao thiết bị để chuyển sang trạng thái Đang thuê.</p>
                 </div>
-                <OwnerIcon name="booking" size={14} />
+                <AppIcon className="size-4 text-gray-400" name="orders" />
             </div>
 
             <div className="mt-6 grid gap-4 md:grid-cols-4">
